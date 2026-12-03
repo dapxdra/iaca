@@ -44,7 +44,9 @@ Contraste verificado (WCAG) sobre `#fefeda`:
 - `#575d83` → 6.18:1 (AA para texto normal; usar solo en texto secundario/muted, no en
   cuerpo principal si se necesita AAA)
 
-Modo oscuro (`prefers-color-scheme: dark`): fondo `#1a1825` + texto `#fefeda` (16.98:1).
+Modo oscuro (`data-theme="dark"` en `<html>`; el usuario elige claro / oscuro / sistema con
+el botón del navbar, y "sistema" sigue a `prefers-color-scheme`): fondo `#1a1825` + texto
+`#fefeda` (16.98:1). El navbar público usa siempre los tokens oscuros (clase `.theme-dark`).
 El navy y el slate de marca **no** alcanzan contraste suficiente sobre `#1a1825`, así que
 se usan tintes más claros solo para ese contexto: `--primary: #818cf8` (~5.9:1) y
 `--muted-foreground: #9da1be` (~6.9:1). Ver `src/app/globals.css`.

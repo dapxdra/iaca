@@ -257,6 +257,13 @@ export const cotizadorContent = {
 export const homeContent = {
   loginLabel: "Acceder",
   contactCtaLabel: "Contáctanos",
+  /** Botón del navbar que alterna claro → oscuro → sistema. */
+  themeToggle: {
+    label: "Tema",
+    light: "Claro",
+    dark: "Oscuro",
+    system: "Sistema",
+  },
   heroTitle: "Servicios de topografía en Costa Rica",
   heroSubtitle:
     "Levantamientos, cálculo, dibujo y trámites topográficos, referenciados al sistema oficial CR-SIRGAS.",

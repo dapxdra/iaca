@@ -186,7 +186,6 @@ export function TopoBackground({ className = "" }: { className?: string }) {
     if (!canvas || !ctx) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
 
     let width = 0;
     let height = 0;
@@ -552,14 +551,17 @@ export function TopoBackground({ className = "" }: { className?: string }) {
 
     window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", onVisibility);
-    darkScheme.addEventListener("change", onSchemeChange);
+    // El tema (elegido o del sistema) se refleja en `data-theme` de <html>;
+    // observarlo cubre los dos casos (ver src/lib/theme.ts).
+    const themeObserver = new MutationObserver(onSchemeChange);
+    themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     reduceMotion.addEventListener("change", onMotionChange);
 
     return () => {
       cancelAnimationFrame(frameId);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
-      darkScheme.removeEventListener("change", onSchemeChange);
+      themeObserver.disconnect();
       reduceMotion.removeEventListener("change", onMotionChange);
     };
   }, []);

@@ -8,6 +8,8 @@
  * Todo respeta `prefers-reduced-motion`.
  */
 :root {
+  color-scheme: light;
+
   /* Marca */
   --color-ink: #1a1825; /* texto principal (claro) / fondo (oscuro) */
   --color-navy: #262f66; /* CTAs primarios, encabezados de marca */
@@ -135,35 +137,43 @@
   to { background-position: 200% 0; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: var(--color-ink);
-    --foreground: var(--color-paper);
-    --primary: #818cf8;
-    --primary-foreground: var(--color-ink);
-    --accent: #a5b4fc;
-    --accent-foreground: var(--color-ink);
-    --muted-foreground: #9da1be;
+/*
+ * Modo oscuro. Lo activa `data-theme="dark"` en <html>, que pone el script de
+ * arranque de src/lib/theme.ts según lo elegido (claro, oscuro o sistema →
+ * `prefers-color-scheme`). `.theme-dark` aplica los mismos tokens a un solo
+ * bloque sin importar el tema de la página: el navbar público la usa para
+ * verse siempre en tinta.
+ */
+:root[data-theme="dark"],
+.theme-dark {
+  color-scheme: dark;
 
-    /* Versiones claras de los estados: sobre fondo oscuro hay que subir la
-       luminosidad, no bajarla. Medidos contra ink/surface/raised/sunken. */
-    --danger: #f87171; /* AA: 5.23:1 en el peor fondo oscuro */
-    --success: #4ade80; /* AAA: 8.30:1 */
-    --warning: #fbbf24; /* AAA: 8.67:1 */
+  --background: var(--color-ink);
+  --foreground: var(--color-paper);
+  --primary: #818cf8;
+  --primary-foreground: var(--color-ink);
+  --accent: #a5b4fc;
+  --accent-foreground: var(--color-ink);
+  --muted-foreground: #9da1be;
 
-    --surface: color-mix(in srgb, #ffffff 4%, var(--color-ink));
-    --surface-raised: color-mix(in srgb, #ffffff 7%, var(--color-ink));
-    --surface-sunken: color-mix(in srgb, #000000 22%, var(--color-ink));
+  /* Versiones claras de los estados: sobre fondo oscuro hay que subir la
+     luminosidad, no bajarla. Medidos contra ink/surface/raised/sunken. */
+  --danger: #f87171; /* AA: 5.23:1 en el peor fondo oscuro */
+  --success: #4ade80; /* AAA: 8.30:1 */
+  --warning: #fbbf24; /* AAA: 8.67:1 */
 
-    --border-color: color-mix(in srgb, var(--muted-foreground) 26%, transparent);
-    --border-strong: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
-    --ring: color-mix(in srgb, var(--accent) 40%, transparent);
+  --surface: color-mix(in srgb, #ffffff 4%, var(--color-ink));
+  --surface-raised: color-mix(in srgb, #ffffff 7%, var(--color-ink));
+  --surface-sunken: color-mix(in srgb, #000000 22%, var(--color-ink));
 
-    --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px -1px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.45), 0 10px 28px -6px rgb(0 0 0 / 0.5);
-    --shadow-lg: 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 24px 56px -12px rgb(0 0 0 / 0.6);
-  }
+  --border-color: color-mix(in srgb, var(--muted-foreground) 26%, transparent);
+  --border-strong: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+  --ring: color-mix(in srgb, var(--accent) 40%, transparent);
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px -1px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.45), 0 10px 28px -6px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 24px 56px -12px rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { homeContent, publicNav, siteConfig } from "@/config/site";
 import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export function SiteNav() {
   const [isOpen, setIsOpen] = useState(false);
@@ -18,8 +19,11 @@ export function SiteNav() {
   }, []);
 
   return (
+    // `theme-dark`: el navbar va siempre en tinta, sea cual sea el tema de la
+    // página (ver globals.css). `text-foreground` porque el color heredado del
+    // <body> es el del tema de la página, no el de este bloque.
     <header
-      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 ${
+      className={`theme-dark sticky top-0 z-40 border-b text-foreground transition-[background-color,border-color,box-shadow] duration-300 ${
         scrolled
           ? "border-border bg-background/85 shadow-sm backdrop-blur-md"
           : "border-transparent bg-background"
@@ -64,25 +68,31 @@ export function SiteNav() {
           >
             {homeContent.loginLabel}
           </Link>
-          <Link
-            href="/#contacto"
-            data-cy="nav-contact-cta"
-            className="rounded-md bg-primary px-5 py-2.5 text-small font-semibold text-primary-foreground shadow-xs transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-px hover:bg-[color-mix(in_srgb,var(--accent)_18%,var(--primary))] hover:shadow-sm focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--ring)]"
-          >
-            {homeContent.contactCtaLabel}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/#contacto"
+              data-cy="nav-contact-cta"
+              className="rounded-md bg-primary px-5 py-2.5 text-small font-semibold text-primary-foreground shadow-xs transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-px hover:bg-[color-mix(in_srgb,var(--accent)_18%,var(--primary))] hover:shadow-sm focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--ring)]"
+            >
+              {homeContent.contactCtaLabel}
+            </Link>
+            <ThemeToggle dataCy="nav-theme-toggle" />
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
-          data-cy="nav-mobile-toggle"
-          aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
-          aria-expanded={isOpen}
-          className="-mr-2 cursor-pointer rounded-md p-2 text-foreground transition-colors hover:bg-surface-sunken md:hidden"
-        >
-          {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        <div className="-mr-2 flex items-center gap-1 md:hidden">
+          <ThemeToggle dataCy="nav-mobile-theme-toggle" />
+          <button
+            type="button"
+            onClick={() => setIsOpen((prev) => !prev)}
+            data-cy="nav-mobile-toggle"
+            aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={isOpen}
+            className="cursor-pointer rounded-md p-2 text-foreground transition-colors hover:bg-surface-raised"
+          >
+            {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </nav>
 
       {isOpen && (

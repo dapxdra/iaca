@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Libre_Bodoni, Public_Sans } from "next/font/google";
 import { businessInfo, seoKeywords, siteConfig } from "@/config/site";
 import { ToastProvider } from "@/components/ui/toast";
+import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
 // Par tipográfico editorial: Bodoni (personalidad, titulares) + Public Sans
@@ -100,18 +101,23 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Sin `maximumScale` ni `userScalable: false`: bloquear el zoom es un fallo
   // de accesibilidad (WCAG 1.4.4) y Lighthouse lo reporta como tal.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fefeda" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1825" },
-  ],
+  // Tinta en ambos esquemas: la barra del navegador queda pegada al navbar,
+  // que es siempre tinta (y el tema elegido a mano no lo ve esta meta).
+  themeColor: "#1a1825",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // `suppressHydrationWarning`: el script de abajo pone `data-theme` en
+    // <html> antes de hidratar, así que el DOM no coincide con el HTML servido.
     <html
       lang="es-CR"
       className={`h-full antialiased ${libreBodoni.variable} ${publicSans.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         {/* Salto al contenido: primer elemento enfocable de la página, visible
             solo con teclado. Requisito de WCAG 2.4.1 y lo revisa Lighthouse. */}
