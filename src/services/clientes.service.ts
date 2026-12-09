@@ -8,7 +8,8 @@
  */
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { emptyToUndefined } from "@/lib/form";
+import { emptyToUndefined, vaciosANull } from "@/lib/form";
+import { errorUbicacion } from "@/lib/costa-rica";
 import type { Database } from "@/types/database";
 
 export type ClienteTipo = Database["public"]["Enums"]["cliente_tipo"];
@@ -20,13 +21,16 @@ export type Cliente = {
   identificacion: string | null;
   telefono: string | null;
   email: string | null;
+  provincia: string | null;
+  canton: string | null;
+  distrito: string | null;
   direccion: string | null;
   notas: string | null;
   created_at: string;
 };
 
 const LIST_COLUMNS =
-  "id, tipo, nombre, identificacion, telefono, email, direccion, notas, created_at";
+  "id, tipo, nombre, identificacion, telefono, email, provincia, canton, distrito, direccion, notas, created_at";
 
 const optionalText = z.preprocess(
   emptyToUndefined,
@@ -42,8 +46,15 @@ export const clienteSchema = z.object({
     emptyToUndefined,
     z.string().trim().email("Correo inválido").max(200).optional()
   ),
+  provincia: optionalText,
+  canton: optionalText,
+  distrito: optionalText,
+  // Otras señas (barrio, referencias); provincia/cantón/distrito van aparte.
   direccion: z.preprocess(emptyToUndefined, z.string().trim().max(500).optional()),
   notas: z.preprocess(emptyToUndefined, z.string().trim().max(1000).optional()),
+}).superRefine((d, ctx) => {
+  const error = errorUbicacion(d);
+  if (error) ctx.addIssue({ code: "custom", path: [error.campo], message: error.mensaje });
 });
 
 export type ClienteInput = z.infer<typeof clienteSchema>;
@@ -91,7 +102,10 @@ export async function createCliente(input: ClienteInput): Promise<string> {
 export async function updateCliente(id: string, input: ClienteInput): Promise<void> {
   const data = clienteSchema.parse(input);
   const supabase = await createClient();
-  const { error } = await supabase.from("clientes").update(data).eq("id", id);
+  const { error } = await supabase
+    .from("clientes")
+    .update(vaciosANull(data, Object.keys(clienteSchema.shape)))
+    .eq("id", id);
   if (error) throw new Error("No se pudo actualizar el cliente.");
 }
 

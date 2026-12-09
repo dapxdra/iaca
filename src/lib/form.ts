@@ -48,3 +48,20 @@ export function parseForm<T extends z.ZodType>(
 /** `""` (input vacío) → `undefined`, para campos opcionales. */
 export const emptyToUndefined = (v: unknown) =>
   typeof v === "string" && v.trim() === "" ? undefined : v;
+
+/**
+ * Para un UPDATE desde un formulario que envía todos los campos: lo que quedó
+ * vacío (`undefined`) pasa a `null`. Sin esto supabase-js omite la clave y el
+ * valor viejo sobrevive — vaciar un campo no tendría efecto, y cambiar la
+ * provincia dejaría el cantón de la anterior.
+ */
+export function vaciosANull<T extends object>(data: T, campos: readonly string[]): VaciosANull<T> {
+  return Object.fromEntries(
+    campos.map((c) => [c, (data as Record<string, unknown>)[c] ?? null])
+  ) as VaciosANull<T>;
+}
+
+/** Los campos opcionales pasan a `T | null`; los obligatorios no cambian. */
+type VaciosANull<T> = {
+  [K in keyof T]-?: undefined extends T[K] ? Exclude<T[K], undefined> | null : T[K];
+};

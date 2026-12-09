@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { FormDialog } from "@/components/ui/dialog";
 import { ActionForm } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { UbicacionFields } from "@/components/ubicacion-fields";
 import { createClienteAction, updateClienteAction } from "./actions";
 import type { Cliente } from "@/services/clientes.service";
 import type { AccesoPortal } from "@/services/portal-clientes.service";
@@ -86,8 +87,28 @@ export function ClienteDialog({ cliente, acceso }: { cliente?: Cliente; acceso?:
                 />
               </Field>
 
-              <Field label="Dirección" htmlFor="direccion" error={errors.direccion}>
-                <Input id="direccion" name="direccion" defaultValue={cliente?.direccion ?? ""} />
+              <UbicacionFields
+                errors={errors}
+                inicial={{
+                  provincia: cliente?.provincia ?? "",
+                  canton: cliente?.canton ?? "",
+                  distrito: cliente?.distrito ?? "",
+                }}
+                dataCy="cliente"
+              />
+
+              <Field
+                label="Otras señas"
+                htmlFor="direccion"
+                hint="Barrio, calle, referencias"
+                error={errors.direccion}
+              >
+                <Input
+                  id="direccion"
+                  name="direccion"
+                  defaultValue={cliente?.direccion ?? ""}
+                  data-cy="cliente-direccion"
+                />
               </Field>
 
               <Field label="Notas" htmlFor="notas" error={errors.notas}>

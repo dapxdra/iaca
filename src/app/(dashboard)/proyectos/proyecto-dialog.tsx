@@ -4,21 +4,21 @@ import { Pencil, Plus } from "lucide-react";
 import { FormDialog } from "@/components/ui/dialog";
 import { ActionForm } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { FueraDeLista, UbicacionFields } from "@/components/ubicacion-fields";
 import { createProyectoAction, updateProyectoAction } from "./actions";
 import type { ProyectoDetalle } from "@/services/proyectos.service";
+import { REGIONES } from "@/lib/costa-rica";
 
 type Option = { id: string; nombre: string };
 
 export function ProyectoDialog({
   clientes,
   responsables,
-  zonas,
   tiposServicio,
   proyecto,
 }: {
   clientes: Option[];
   responsables: { id: string; full_name: string }[];
-  zonas: string[];
   tiposServicio: string[];
   proyecto?: ProyectoDetalle;
 }) {
@@ -116,35 +116,37 @@ export function ProyectoDialog({
                 </Field>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Provincia" htmlFor="provincia" error={errors.provincia}>
-                  <Input id="provincia" name="provincia" defaultValue={proyecto?.provincia ?? ""} />
-                </Field>
-                <Field label="Cantón" htmlFor="canton" error={errors.canton}>
-                  <Input id="canton" name="canton" defaultValue={proyecto?.canton ?? ""} />
-                </Field>
-                <Field label="Distrito" htmlFor="distrito" error={errors.distrito}>
-                  <Input id="distrito" name="distrito" defaultValue={proyecto?.distrito ?? ""} />
-                </Field>
-              </div>
+              <UbicacionFields
+                errors={errors}
+                inicial={{
+                  provincia: proyecto?.provincia ?? "",
+                  canton: proyecto?.canton ?? "",
+                  distrito: proyecto?.distrito ?? "",
+                }}
+                dataCy="proyecto"
+              />
 
               <Field
                 label="Zona (KPI)"
                 htmlFor="zona"
-                hint="Agrupación libre para los reportes por zona"
+                hint="Región de MIDEPLAN, para los reportes por zona"
                 error={errors.zona}
               >
-                <Input
+                <Select
                   id="zona"
                   name="zona"
-                  list="zonas-existentes"
                   defaultValue={proyecto?.zona ?? ""}
-                />
-                <datalist id="zonas-existentes">
-                  {zonas.map((z) => (
-                    <option key={z} value={z} />
+                  data-cy="proyecto-zona"
+                  aria-invalid={Boolean(errors.zona)}
+                >
+                  <option value="">Sin especificar</option>
+                  <FueraDeLista valor={proyecto?.zona ?? ""} lista={REGIONES} />
+                  {REGIONES.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
                   ))}
-                </datalist>
+                </Select>
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-3">

@@ -274,40 +274,49 @@ export type Database = {
       }
       clientes: {
         Row: {
+          canton: string | null
           created_at: string
           created_by: string | null
           direccion: string | null
+          distrito: string | null
           email: string | null
           id: string
           identificacion: string | null
           nombre: string
           notas: string | null
+          provincia: string | null
           telefono: string | null
           tipo: Database["public"]["Enums"]["cliente_tipo"]
           updated_at: string
         }
         Insert: {
+          canton?: string | null
           created_at?: string
           created_by?: string | null
           direccion?: string | null
+          distrito?: string | null
           email?: string | null
           id?: string
           identificacion?: string | null
           nombre: string
           notas?: string | null
+          provincia?: string | null
           telefono?: string | null
           tipo?: Database["public"]["Enums"]["cliente_tipo"]
           updated_at?: string
         }
         Update: {
+          canton?: string | null
           created_at?: string
           created_by?: string | null
           direccion?: string | null
+          distrito?: string | null
           email?: string | null
           id?: string
           identificacion?: string | null
           nombre?: string
           notas?: string | null
+          provincia?: string | null
           telefono?: string | null
           tipo?: Database["public"]["Enums"]["cliente_tipo"]
           updated_at?: string

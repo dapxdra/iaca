@@ -63,7 +63,6 @@ export default async function ProyectosPage({
             <ProyectoDialog
               clientes={clientes}
               responsables={responsables}
-              zonas={zonas}
               tiposServicio={tiposServicio}
             />
           ) : null

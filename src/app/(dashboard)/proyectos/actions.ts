@@ -27,7 +27,8 @@ export const createProyectoAction = makeFormAction({
 });
 
 export const updateProyectoAction = makeFormAction({
-  schema: proyectoSchema.extend({ id: z.guid() }),
+  // safeExtend: `extend` no admite esquemas con refinamientos (la validación de ubicación).
+  schema: proyectoSchema.safeExtend({ id: z.guid() }),
   handler: ({ id, ...data }) => updateProyecto(id, data),
   revalidate: ["/proyectos", "/cobros", "/kpi"],
   successMessage: "Cambios guardados.",

@@ -19,7 +19,7 @@ import {
 const portalSchema = z.preprocess(emptyToUndefined, z.enum(["invitar", "quitar"]).optional());
 
 export const createClienteAction = makeFormAction({
-  schema: clienteSchema.extend({ portal: portalSchema }),
+  schema: clienteSchema.safeExtend({ portal: portalSchema }),
   handler: async ({ portal, ...data }) => {
     if (portal === "invitar") await validarAccesoPortal(data.email);
     const id = await createCliente(data);
@@ -39,7 +39,7 @@ export const createClienteAction = makeFormAction({
 });
 
 export const updateClienteAction = makeFormAction({
-  schema: clienteSchema.extend({ id: z.guid(), portal: portalSchema }),
+  schema: clienteSchema.safeExtend({ id: z.guid(), portal: portalSchema }),
   handler: async ({ id, portal, ...data }) => {
     if (portal === "invitar") await validarAccesoPortal(data.email, id);
     await updateCliente(id, data);

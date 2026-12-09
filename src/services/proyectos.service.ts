@@ -19,7 +19,8 @@
  */
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { emptyToUndefined } from "@/lib/form";
+import { emptyToUndefined, vaciosANull } from "@/lib/form";
+import { errorUbicacion, REGIONES } from "@/lib/costa-rica";
 import {
   ESTADO_FLOW,
   SUBPROYECTO_ESTADOS_SECUNDARIOS,
@@ -91,11 +92,17 @@ export const proyectoSchema = z.object({
   provincia: optionalText,
   canton: optionalText,
   distrito: optionalText,
-  zona: optionalText,
+  zona: z.preprocess(
+    emptyToUndefined,
+    z.enum(REGIONES, { message: "Elegí una región de la lista." }).optional()
+  ),
   responsable_id: optionalUuid,
   fecha_inicio: optionalDate,
   fecha_estimada_entrega: optionalDate,
   fecha_entrega_real: optionalDate,
+}).superRefine((d, ctx) => {
+  const error = errorUbicacion(d);
+  if (error) ctx.addIssue({ code: "custom", path: [error.campo], message: error.mensaje });
 });
 
 export type ProyectoInput = z.infer<typeof proyectoSchema>;
@@ -197,7 +204,10 @@ export async function createProyecto(input: ProyectoInput): Promise<{ id: string
 export async function updateProyecto(id: string, input: ProyectoInput): Promise<void> {
   const data = proyectoSchema.parse(input);
   const supabase = await createClient();
-  const { error } = await supabase.from("proyectos").update(data).eq("id", id);
+  const { error } = await supabase
+    .from("proyectos")
+    .update(vaciosANull(data, Object.keys(proyectoSchema.shape)))
+    .eq("id", id);
   if (error) throw new Error("No se pudo actualizar el proyecto.");
 }
 

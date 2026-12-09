@@ -26,7 +26,7 @@ const T = (dot: string, fill: string): Tone => ({ dot, fill });
 const PROYECTO_LABEL: Record<ProyectoEstado, string> = {
   contacto: "Contacto",
   cotizacion_agenda: "Cotización/Agenda",
-  calculo: "Cálculo",
+  calculo: "Campo/Cálculo",
   georeferencia: "Georeferencia",
   dibujo: "Dibujo",
   entrega: "Entrega",

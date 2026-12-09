@@ -7,7 +7,6 @@ import {
   getProyecto,
   listSubproyectos,
   listTiposServicio,
-  listZonas,
   ESTADO_FLOW,
 } from "@/services/proyectos.service";
 import { listClienteOptions } from "@/services/clientes.service";
@@ -66,7 +65,6 @@ export default async function ProyectoDetallePage({
     archivos,
     clientes,
     responsables,
-    zonas,
     tiposServicio,
   ] = await Promise.all([
       listSubproyectos(id),
@@ -77,7 +75,6 @@ export default async function ProyectoDetallePage({
       listArchivosProyecto(id),
       canWrite ? listClienteOptions() : Promise.resolve([]),
       canWrite ? listProfileOptions(["admin", "oficina", "campo"]) : Promise.resolve([]),
-      canWrite ? listZonas() : Promise.resolve([]),
       canWrite ? listTiposServicio() : Promise.resolve([]),
     ]);
 
@@ -127,7 +124,6 @@ export default async function ProyectoDetallePage({
           <ProyectoDialog
             clientes={clientes}
             responsables={responsables}
-            zonas={zonas}
             tiposServicio={tiposServicio}
             proyecto={proyecto}
           />
