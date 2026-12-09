@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, ChevronRight, Download, FileText } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, CornerDownRight, Download, FileText } from "lucide-react";
 import { requireRole, isStaff } from "@/lib/auth";
 import { formatColones, formatDate } from "@/lib/format";
 import {
@@ -18,12 +18,14 @@ import {
   SUBPROYECTO_ESTADOS_TERMINADOS,
   SUBPROYECTO_ESTADO_SECUNDARIO_LABEL,
   TRAMITE_TIPO_LABEL,
+  agruparSubtramites,
   esTramiteEnCurso,
   motivoBloqueo,
 } from "@/lib/proyecto-flujo";
 import { getCobroProyecto } from "@/services/cobros.service";
 import { listArchivosProyecto } from "@/services/archivos.service";
 import { Section, DataItem } from "@/components/ui/section";
+import { Ayuda } from "@/components/ui/ayuda";
 import { TableWrap, Th, Td, MobileOnly } from "@/components/ui/table";
 import {
   EstadoProyectoBadge,
@@ -34,8 +36,10 @@ import {
 import { DeleteForm } from "@/components/ui/delete-form";
 import { ProyectoDialog } from "../proyecto-dialog";
 import { EstadoControl } from "./estado-control";
+import { EnteroControl } from "./entero-control";
 import { EstadosSecundariosControl } from "./estados-secundarios-control";
 import { SubproyectoDialog } from "./subproyecto-dialog";
+import { AgregarTramitesDialog } from "./agregar-tramites-dialog";
 import { EventoDialog } from "./evento-dialog";
 import {
   cambiarEstadoAction,
@@ -43,6 +47,7 @@ import {
   deleteSubproyectoAction,
   deleteEventoAction,
 } from "../actions";
+import { ayudaContent } from "@/config/site";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +86,10 @@ export default async function ProyectoDetallePage({
   const estadoIdx = ESTADO_FLOW.indexOf(proyecto.estado);
   const cancelado = proyecto.estado === "cancelado";
   const cerrado = proyecto.estado === "cerrado";
+  // El entero del banco se paga durante Dibujo, antes de presentar el trámite;
+  // desde ahí queda a la vista hasta el cierre.
+  const muestraEntero =
+    !cancelado && (cerrado || estadoIdx >= ESTADO_FLOW.indexOf("dibujo"));
 
   const tramitesEnCurso = tramites.filter((t) => esTramiteEnCurso(t.estado));
   const pendientesProyecto = {
@@ -89,16 +98,17 @@ export default async function ProyectoDetallePage({
       (s) => !SUBPROYECTO_ESTADOS_TERMINADOS.includes(s.estado)
     ).length,
   };
-  // Georeferencia espera a que terminen los subproyectos y trámites.
+  // Trámite espera a que terminen los subproyectos y trámites para pasar a Entrega.
   const bloqueosProyecto = {
     cerrado: motivoBloqueo(pendientesProyecto),
-    dibujo:
-      proyecto.estado === "georeferencia"
-        ? motivoBloqueo({ ...pendientesProyecto, accion: "pasar a Dibujo" })
+    entrega:
+      proyecto.estado === "tramite"
+        ? motivoBloqueo({ ...pendientesProyecto, accion: "pasar a Entrega" })
         : null,
   };
   const bloqueoCierreSub = (subproyectoId: string) =>
     motivoBloqueo({
+      accion: "pasar a Público e Inscrito",
       tramitesEnCurso: tramitesEnCurso.filter((t) => t.subproyecto_id === subproyectoId).length,
     });
 
@@ -131,7 +141,7 @@ export default async function ProyectoDetallePage({
       </div>
 
       {/* Flujo de estados */}
-      <Section title="Flujo de trabajo" dataCy="proyecto-flujo">
+      <Section title="Flujo de trabajo" ayuda={ayudaContent.proyecto.flujo} dataCy="proyecto-flujo">
         <ol className="flex flex-wrap items-center gap-x-1 gap-y-3">
           {ESTADO_FLOW.map((e, i) => {
             const done = !cancelado && (cerrado || i < estadoIdx);
@@ -175,6 +185,18 @@ export default async function ProyectoDetallePage({
           </p>
         )}
 
+        {muestraEntero && (
+          <div className="mt-4">
+            <EnteroControl
+              id={proyecto.id}
+              pagado={proyecto.entero_pagado}
+              pagadoAt={proyecto.entero_pagado_at}
+              pagadoPor={proyecto.entero_pagado_por?.full_name ?? null}
+              editable={canWrite && !cerrado}
+            />
+          </div>
+        )}
+
         {canWrite && (
           <div className="mt-4 border-t border-border pt-4">
             <EstadoControl
@@ -184,13 +206,14 @@ export default async function ProyectoDetallePage({
               estadoActual={proyecto.estado}
               pideFechaEntrega={!proyecto.fecha_entrega_real}
               bloqueos={bloqueosProyecto}
+              ayuda={ayudaContent.proyecto.cambiarEstado}
             />
           </div>
         )}
       </Section>
 
       {/* Ficha */}
-      <Section title="Información" dataCy="proyecto-info">
+      <Section title="Información" ayuda={ayudaContent.proyecto.informacion} dataCy="proyecto-info">
         <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <DataItem label="Cliente">
             {proyecto.cliente ? (
@@ -231,12 +254,52 @@ export default async function ProyectoDetallePage({
       {/* Subproyectos */}
       <Section
         title={`Subproyectos (${subproyectos.length})`}
-        dataCy="proyecto-subproyectos"
-        action={canWrite ? <SubproyectoDialog proyectoId={proyecto.id} /> : null}
+        ayuda={ayudaContent.proyecto.subproyectos} dataCy="proyecto-subproyectos"
+        action={
+          canWrite ? (
+            <SubproyectoDialog
+              proyectoId={proyecto.id}
+              canton={proyecto.canton}
+              tipoServicio={proyecto.tipo_servicio}
+            />
+          ) : null
+        }
       >
         {subproyectos.length === 0 ? (
           <p className="text-small text-muted-foreground">Sin subproyectos.</p>
         ) : (
+          <>
+          {canWrite && (
+            <p
+              className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-border pb-3 text-small text-muted-foreground"
+              data-cy="subproyectos-ayudas"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                Estado del subproyecto
+                <Ayuda
+                  texto={ayudaContent.proyecto.estadoSubproyecto}
+                  titulo="Estado del subproyecto"
+                  dataCy="subproyecto-estado"
+                />
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                Estados de segundo plano
+                <Ayuda
+                  texto={ayudaContent.proyecto.estadosSecundarios}
+                  titulo="Estados de segundo plano"
+                  dataCy="subproyecto-secundarios"
+                />
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                Agregar trámites
+                <Ayuda
+                  texto={ayudaContent.proyecto.agregarTramites}
+                  titulo="Agregar trámites"
+                  dataCy="subproyecto-agregar-tramites"
+                />
+              </span>
+            </p>
+          )}
           <ul className="-my-2 flex flex-col divide-y divide-border">
             {subproyectos.map((s) => (
               <li
@@ -283,9 +346,17 @@ export default async function ProyectoDetallePage({
                       id={s.id}
                       flujo="subproyecto"
                       estadoActual={s.estado}
-                      bloqueos={{ cerrado: bloqueoCierreSub(s.id) }}
+                      bloqueos={{ publico_inscrito: bloqueoCierreSub(s.id) }}
                       compact
                       dataCy={`subproyecto-estado-${s.id}`}
+                    />
+                  )}
+                  {canWrite && !SUBPROYECTO_ESTADOS_TERMINADOS.includes(s.estado) && (
+                    <AgregarTramitesDialog
+                      proyectoId={proyecto.id}
+                      canton={proyecto.canton}
+                      tipoServicio={proyecto.tipo_servicio}
+                      subproyecto={{ id: s.id, nombre: s.nombre }}
                     />
                   )}
                   {canWrite && (
@@ -302,13 +373,14 @@ export default async function ProyectoDetallePage({
               </li>
             ))}
           </ul>
+          </>
         )}
       </Section>
 
       {/* Eventos e indicaciones */}
       <Section
         title={`Eventos e indicaciones (${eventos.length})`}
-        dataCy="proyecto-eventos"
+        ayuda={ayudaContent.proyecto.eventos} dataCy="proyecto-eventos"
         action={canWrite ? <EventoDialog proyectoId={proyecto.id} /> : null}
       >
         {eventos.length === 0 ? (
@@ -346,14 +418,26 @@ export default async function ProyectoDetallePage({
       {/* Trámites */}
       <Section
         title={`Trámites (${tramites.length})`}
-        dataCy="proyecto-tramites"
+        ayuda={ayudaContent.proyecto.tramites} dataCy="proyecto-tramites"
         action={
-          <Link
-            href="/tramites"
-            className="inline-flex items-center gap-1 text-small font-medium text-accent hover:underline"
-          >
-            Ir a Trámites <ChevronRight className="h-4 w-4" />
-          </Link>
+          <div className="flex items-center gap-3">
+            {canWrite && !cancelado && !cerrado && (
+              <AgregarTramitesDialog
+                proyectoId={proyecto.id}
+                canton={proyecto.canton}
+                tipoServicio={proyecto.tipo_servicio}
+                subproyectos={subproyectos
+                  .filter((s) => !SUBPROYECTO_ESTADOS_TERMINADOS.includes(s.estado))
+                  .map((s) => ({ id: s.id, nombre: s.nombre }))}
+              />
+            )}
+            <Link
+              href="/tramites"
+              className="inline-flex items-center gap-1 text-small font-medium text-accent hover:underline"
+            >
+              Ir a Trámites <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
         }
       >
         {tramites.length === 0 ? (
@@ -371,10 +455,29 @@ export default async function ProyectoDetallePage({
               </tr>
             </thead>
             <tbody>
-              {tramites.map((t) => (
-                <tr key={t.id}>
+              {agruparSubtramites(tramites).map(({ tramite: t, anidado, esperando }) => (
+                <tr key={t.id} data-cy={`proyecto-tramite-${t.id}`}>
                   <Td className="text-foreground">
-                    {t.entidad}
+                    <span className={`flex items-start gap-1.5 ${anidado ? "pl-5" : ""}`}>
+                      {anidado && (
+                        <CornerDownRight
+                          className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {anidado && <span className="sr-only">Sub-trámite: </span>}
+                        {t.entidad}
+                        {esperando.length > 0 && (
+                          <span
+                            className="block text-small font-medium text-warning"
+                            data-cy={`proyecto-tramite-esperando-${t.id}`}
+                          >
+                            Esperando: {esperando.map((e) => TRAMITE_TIPO_LABEL[e]).join(", ")}
+                          </span>
+                        )}
+                      </span>
+                    </span>
                     <MobileOnly>
                       {TRAMITE_TIPO_LABEL[t.tipo_tramite]}
                       {t.subproyecto && ` · ${t.subproyecto.nombre}`}
@@ -405,7 +508,7 @@ export default async function ProyectoDetallePage({
       {/* Cobro */}
       <Section
         title="Cobro"
-        dataCy="proyecto-cobro"
+        ayuda={ayudaContent.proyecto.cobro} dataCy="proyecto-cobro"
         action={
           <Link
             href={`/cobros/${proyecto.id}`}
@@ -431,7 +534,7 @@ export default async function ProyectoDetallePage({
       </Section>
 
       {/* Archivos (CSV subidos desde la bitácora) */}
-      <Section title={`Archivos (${archivos.length})`} dataCy="proyecto-archivos">
+      <Section title={`Archivos (${archivos.length})`} ayuda={ayudaContent.proyecto.archivos} dataCy="proyecto-archivos">
         {archivos.length === 0 ? (
           <p className="text-small text-muted-foreground">
             Sin archivos. Se suben desde el formulario de bitácora.
@@ -469,7 +572,7 @@ export default async function ProyectoDetallePage({
       {/* Bitácora reciente */}
       <Section
         title="Bitácora reciente"
-        dataCy="proyecto-bitacora"
+        ayuda={ayudaContent.proyecto.bitacora} dataCy="proyecto-bitacora"
         action={
           <Link
             href="/bitacora"

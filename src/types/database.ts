@@ -610,6 +610,9 @@ export type Database = {
           created_by: string | null
           descripcion: string | null
           distrito: string | null
+          entero_pagado: boolean
+          entero_pagado_at: string | null
+          entero_pagado_por: string | null
           estado: Database["public"]["Enums"]["proyecto_estado"]
           estado_cambiado_at: string
           fecha_entrega_real: string | null
@@ -633,6 +636,9 @@ export type Database = {
           created_by?: string | null
           descripcion?: string | null
           distrito?: string | null
+          entero_pagado?: boolean
+          entero_pagado_at?: string | null
+          entero_pagado_por?: string | null
           estado?: Database["public"]["Enums"]["proyecto_estado"]
           estado_cambiado_at?: string
           fecha_entrega_real?: string | null
@@ -656,6 +662,9 @@ export type Database = {
           created_by?: string | null
           descripcion?: string | null
           distrito?: string | null
+          entero_pagado?: boolean
+          entero_pagado_at?: string | null
+          entero_pagado_por?: string | null
           estado?: Database["public"]["Enums"]["proyecto_estado"]
           estado_cambiado_at?: string
           fecha_entrega_real?: string | null
@@ -682,6 +691,13 @@ export type Database = {
           {
             foreignKeyName: "proyectos_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proyectos_entero_pagado_por_fkey"
+            columns: ["entero_pagado_por"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -879,6 +895,7 @@ export type Database = {
           responsable_id: string | null
           subproyecto_id: string | null
           tipo_tramite: Database["public"]["Enums"]["tramite_tipo"]
+          tramite_padre_id: string | null
           updated_at: string
         }
         Insert: {
@@ -895,6 +912,7 @@ export type Database = {
           responsable_id?: string | null
           subproyecto_id?: string | null
           tipo_tramite: Database["public"]["Enums"]["tramite_tipo"]
+          tramite_padre_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -911,6 +929,7 @@ export type Database = {
           responsable_id?: string | null
           subproyecto_id?: string | null
           tipo_tramite?: Database["public"]["Enums"]["tramite_tipo"]
+          tramite_padre_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -948,6 +967,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "subproyectos"
             referencedColumns: ["id", "proyecto_id"]
+          },
+          {
+            foreignKeyName: "tramites_gubernamentales_tramite_padre_id_fkey"
+            columns: ["tramite_padre_id"]
+            isOneToOne: false
+            referencedRelation: "tramites_gubernamentales"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2076,6 +2102,10 @@ export type Database = {
         Args: { geom: unknown; move: number; wrap: number }
         Returns: unknown
       }
+      tramite_en_curso: {
+        Args: { e: Database["public"]["Enums"]["tramite_estado"] }
+        Returns: boolean
+      }
       unlockrows: { Args: { "": string }; Returns: number }
       user_id_by_email: { Args: { p_email: string }; Returns: string }
       updategeometrysrid: {
@@ -2109,27 +2139,38 @@ export type Database = {
         | "georeferencia"
         | "calculo"
         | "dibujo"
+        | "tramite"
         | "entrega"
         | "cerrado"
         | "cancelado"
       punto_fuente: "mapit_csv" | "gps" | "manual" | "postgresql_import"
       subproyecto_estado:
-        | "tramite"
-        | "carga_apt"
-        | "minutas"
-        | "preparacion"
-        | "cerrado"
+        | "pendiente"
+        | "enviado_apt"
+        | "publico_defectuoso"
+        | "publico_inscrito"
         | "cancelado"
       subproyecto_estado_secundario: "mantenimiento" | "apelacion" | "visado"
-      tramite_tipo: "plano_catastrado" | "consultoria" | "alineamiento"
+      tramite_tipo:
+        | "plano_catastrado"
+        | "consultoria"
+        | "alineamiento"
+        | "visado_municipal"
+        | "visado_invu"
+        | "visado_mopt"
+        | "visado_aya"
+        | "visado_otro"
       tramite_estado:
         | "pendiente"
+        | "enviado"
         | "sellado_cfia"
         | "calificacion_rn"
         | "publico_defectuoso"
         | "publico_inscrito"
         | "publico_aprobado"
         | "publico_cancelado"
+        | "aprobado"
+        | "rechazado"
       user_role: "admin" | "oficina" | "campo" | "cliente"
     }
     CompositeTypes: {
@@ -2287,29 +2328,41 @@ export const Constants = {
         "georeferencia",
         "calculo",
         "dibujo",
+        "tramite",
         "entrega",
         "cerrado",
         "cancelado",
       ],
       punto_fuente: ["mapit_csv", "gps", "manual", "postgresql_import"],
       subproyecto_estado: [
-        "tramite",
-        "carga_apt",
-        "minutas",
-        "preparacion",
-        "cerrado",
+        "pendiente",
+        "enviado_apt",
+        "publico_defectuoso",
+        "publico_inscrito",
         "cancelado",
       ],
       subproyecto_estado_secundario: ["mantenimiento", "apelacion", "visado"],
-      tramite_tipo: ["plano_catastrado", "consultoria", "alineamiento"],
+      tramite_tipo: [
+        "plano_catastrado",
+        "consultoria",
+        "alineamiento",
+        "visado_municipal",
+        "visado_invu",
+        "visado_mopt",
+        "visado_aya",
+        "visado_otro",
+      ],
       tramite_estado: [
         "pendiente",
+        "enviado",
         "sellado_cfia",
         "calificacion_rn",
         "publico_defectuoso",
         "publico_inscrito",
         "publico_aprobado",
         "publico_cancelado",
+        "aprobado",
+        "rechazado",
       ],
       user_role: ["admin", "oficina", "campo", "cliente"],
     },

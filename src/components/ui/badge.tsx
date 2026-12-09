@@ -29,6 +29,7 @@ const PROYECTO_LABEL: Record<ProyectoEstado, string> = {
   calculo: "Campo/Cálculo",
   georeferencia: "Georeferencia",
   dibujo: "Dibujo",
+  tramite: "Trámite",
   entrega: "Entrega",
   cerrado: "Cerrado",
   cancelado: "Cancelado",
@@ -40,6 +41,7 @@ const PROYECTO_TONE: Record<ProyectoEstado, Tone> = {
   calculo: T("bg-blue-500", "border-blue-500/30 bg-blue-500/10"),
   georeferencia: T("bg-teal-600", "border-teal-600/30 bg-teal-600/10"),
   dibujo: T("bg-indigo-500", "border-indigo-500/30 bg-indigo-500/10"),
+  tramite: T("bg-violet-500", "border-violet-500/30 bg-violet-500/10"),
   entrega: T("bg-accent", "border-accent/30 bg-accent/10"),
   cerrado: T("bg-green-600", "border-green-600/30 bg-green-600/10"),
   cancelado: T("bg-red-600", "border-red-600/30 bg-red-600/10"),
@@ -50,20 +52,18 @@ export function EstadoProyectoBadge({ estado }: { estado: ProyectoEstado }) {
 }
 
 const SUBPROYECTO_LABEL: Record<SubproyectoEstado, string> = {
-  tramite: "Trámite",
-  carga_apt: "Carga APT",
-  minutas: "Minutas",
-  preparacion: "Preparación",
-  cerrado: "Cerrado",
+  pendiente: "Pendiente",
+  enviado_apt: "Enviado APT",
+  publico_defectuoso: "Público y Defectuoso",
+  publico_inscrito: "Público e Inscrito",
   cancelado: "Cancelado",
 };
 
 const SUBPROYECTO_TONE: Record<SubproyectoEstado, Tone> = {
-  tramite: T("bg-slate", "border-slate/25 bg-slate/8"),
-  carga_apt: T("bg-blue-500", "border-blue-500/30 bg-blue-500/10"),
-  minutas: T("bg-indigo-500", "border-indigo-500/30 bg-indigo-500/10"),
-  preparacion: T("bg-teal-600", "border-teal-600/30 bg-teal-600/10"),
-  cerrado: T("bg-green-600", "border-green-600/30 bg-green-600/10"),
+  pendiente: T("bg-slate", "border-slate/25 bg-slate/8"),
+  enviado_apt: T("bg-blue-500", "border-blue-500/30 bg-blue-500/10"),
+  publico_defectuoso: T("bg-amber-500", "border-amber-500/30 bg-amber-500/10"),
+  publico_inscrito: T("bg-green-600", "border-green-600/30 bg-green-600/10"),
   cancelado: T("bg-red-600", "border-red-600/30 bg-red-600/10"),
 };
 
@@ -79,6 +79,9 @@ const TRAMITE_LABEL: Record<TramiteEstado, string> = {
   publico_inscrito: "Público e Inscrito",
   publico_aprobado: "Público y Aprobado",
   publico_cancelado: "Público y Cancelado",
+  enviado: "Enviado",
+  aprobado: "Aprobado",
+  rechazado: "Rechazado",
 };
 
 const TRAMITE_TONE: Record<TramiteEstado, Tone> = {
@@ -89,6 +92,9 @@ const TRAMITE_TONE: Record<TramiteEstado, Tone> = {
   publico_inscrito: T("bg-green-600", "border-green-600/30 bg-green-600/10"),
   publico_aprobado: T("bg-green-600", "border-green-600/30 bg-green-600/10"),
   publico_cancelado: T("bg-slate", "border-slate/25 bg-slate/8"),
+  enviado: T("bg-blue-500", "border-blue-500/30 bg-blue-500/10"),
+  aprobado: T("bg-green-600", "border-green-600/30 bg-green-600/10"),
+  rechazado: T("bg-red-600", "border-red-600/30 bg-red-600/10"),
 };
 
 export function EstadoTramiteBadge({ estado }: { estado: TramiteEstado }) {

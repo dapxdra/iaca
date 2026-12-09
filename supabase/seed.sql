@@ -119,12 +119,12 @@ insert into public.proyectos (
 -- 4. Subproyectos
 -- ----------------------------------------------------------------------------
 insert into public.subproyectos (id, proyecto_id, nombre, descripcion, estado, orden, correcciones, estados_secundarios, estado_cambiado_at) values
-  ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'Lote A', null, 'preparacion', 1, 0, '{}', now() - interval '12 days'),
-  ('d0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', 'Lote B', null, 'tramite',     2, 1, '{visado}', now() - interval '30 days'),
-  ('d0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000002', 'Plano principal', null, 'carga_apt', 1, 0, '{}', now() - interval '4 days'),
-  ('d0000000-0000-0000-0000-000000000004', 'b0000000-0000-0000-0000-000000000003', 'Mojones', null, 'cerrado', 1, 0, '{}', now() - interval '75 days'),
-  ('d0000000-0000-0000-0000-000000000005', 'b0000000-0000-0000-0000-000000000004', 'Lotes 1-6',  null, 'tramite', 1, 0, '{}', now() - interval '10 days'),
-  ('d0000000-0000-0000-0000-000000000006', 'b0000000-0000-0000-0000-000000000004', 'Lotes 7-12', null, 'minutas', 2, 2, '{mantenimiento}', now() - interval '18 days');
+  ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'Lote A', null, 'enviado_apt', 1, 0, '{}', now() - interval '12 days'),
+  ('d0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', 'Lote B', null, 'pendiente',   2, 1, '{visado}', now() - interval '30 days'),
+  ('d0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000002', 'Plano principal', null, 'enviado_apt', 1, 0, '{}', now() - interval '4 days'),
+  ('d0000000-0000-0000-0000-000000000004', 'b0000000-0000-0000-0000-000000000003', 'Mojones', null, 'publico_inscrito', 1, 0, '{}', now() - interval '75 days'),
+  ('d0000000-0000-0000-0000-000000000005', 'b0000000-0000-0000-0000-000000000004', 'Lotes 1-6',  null, 'publico_defectuoso', 1, 1, '{}', now() - interval '10 days'),
+  ('d0000000-0000-0000-0000-000000000006', 'b0000000-0000-0000-0000-000000000004', 'Lotes 7-12', null, 'enviado_apt', 2, 2, '{mantenimiento}', now() - interval '18 days');
 
 -- ----------------------------------------------------------------------------
 -- 5. Trámites gubernamentales

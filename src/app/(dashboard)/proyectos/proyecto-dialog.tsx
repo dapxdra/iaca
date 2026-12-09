@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Plus } from "lucide-react";
+import { ayudaContent } from "@/config/site";
 import { FormDialog } from "@/components/ui/dialog";
 import { ActionForm } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -85,6 +86,7 @@ export function ProyectoDialog({
                 <Field
                   label="Tipo de servicio"
                   htmlFor="tipo_servicio"
+                  ayuda={ayudaContent.formularios.tipoServicio}
                   error={errors.tipo_servicio}
                 >
                   <Input
@@ -100,7 +102,12 @@ export function ProyectoDialog({
                     ))}
                   </datalist>
                 </Field>
-                <Field label="Responsable" htmlFor="responsable_id" error={errors.responsable_id}>
+                <Field
+                  label="Responsable"
+                  htmlFor="responsable_id"
+                  ayuda={ayudaContent.formularios.responsable}
+                  error={errors.responsable_id}
+                >
                   <Select
                     id="responsable_id"
                     name="responsable_id"
@@ -129,6 +136,7 @@ export function ProyectoDialog({
               <Field
                 label="Zona (KPI)"
                 htmlFor="zona"
+                ayuda={ayudaContent.formularios.zona}
                 hint="Región de MIDEPLAN, para los reportes por zona"
                 error={errors.zona}
               >
@@ -161,6 +169,7 @@ export function ProyectoDialog({
                 <Field
                   label="Entrega estimada"
                   htmlFor="fecha_estimada_entrega"
+                  ayuda={ayudaContent.formularios.entregaEstimada}
                   error={errors.fecha_estimada_entrega}
                 >
                   <Input

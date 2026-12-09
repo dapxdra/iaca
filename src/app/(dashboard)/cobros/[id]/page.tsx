@@ -10,6 +10,7 @@ import { TableWrap, Th, Td, EmptyRow, MobileOnly } from "@/components/ui/table";
 import { DeleteForm } from "@/components/ui/delete-form";
 import { MontoCobrarForm, RegistrarPagoForm } from "./cobro-forms";
 import { deletePagoAction } from "../actions";
+import { ayudaContent } from "@/config/site";
 
 export const dynamic = "force-dynamic";
 
@@ -64,18 +65,18 @@ export default async function CobroDetallePage({
       </div>
 
       {canWrite && (
-        <Section title="Definir monto a cobrar" dataCy="cobro-monto">
+        <Section title="Definir monto a cobrar" ayuda={ayudaContent.cobros.monto} dataCy="cobro-monto">
           <MontoCobrarForm proyectoId={id} montoActual={cobro.monto_cobrar} />
         </Section>
       )}
 
       {canWrite && (
-        <Section title="Registrar pago / abono" dataCy="cobro-nuevo-pago">
+        <Section title="Registrar pago / abono" ayuda={ayudaContent.cobros.pago} dataCy="cobro-nuevo-pago">
           <RegistrarPagoForm proyectoId={id} />
         </Section>
       )}
 
-      <Section title={`Pagos registrados (${pagos.length})`} dataCy="cobro-pagos">
+      <Section title={`Pagos registrados (${pagos.length})`} ayuda={ayudaContent.cobros.pagos} dataCy="cobro-pagos">
         <TableWrap>
           <thead>
             <tr>

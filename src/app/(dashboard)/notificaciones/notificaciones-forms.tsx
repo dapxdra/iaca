@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { Ayuda } from "@/components/ui/ayuda";
+import { ayudaContent } from "@/config/site";
 import { useToast } from "@/components/ui/toast";
 import { idleFormState, type FormState } from "@/lib/form";
 import { TRAMITE_LABEL } from "@/components/ui/badge";
@@ -121,9 +123,14 @@ export function AlertasConfigForm({
         {diasInput("recordatorio_dias", config.recordatorio_dias, 90)}
       </Field>
 
-      <fieldset className="grid gap-4 border-t border-border pt-4 sm:col-span-3 sm:grid-cols-4 sm:items-start">
-        <legend className="pt-4 text-small font-semibold text-foreground">
+      <fieldset className="grid gap-4 border-t border-border pt-4 sm:col-span-3 sm:grid-cols-3 sm:items-start">
+        <legend className="flex items-center gap-1.5 pt-4 text-small font-semibold text-foreground">
           Trámite sin movimiento, según su estado
+          <Ayuda
+            texto={ayudaContent.notificaciones.umbralesTramite}
+            titulo="Trámite sin movimiento"
+            dataCy="alertas-umbrales"
+          />
         </legend>
         {TRAMITE_ESTADOS_EN_CURSO.map((estado) => {
           const campo = umbralCampo(estado);
@@ -142,9 +149,14 @@ export function AlertasConfigForm({
         })}
       </fieldset>
 
-      <fieldset className="grid gap-4 border-t border-border pt-4 sm:col-span-3 sm:grid-cols-5 sm:items-start">
-        <legend className="pt-4 text-small font-semibold text-foreground">
+      <fieldset className="grid gap-4 border-t border-border pt-4 sm:col-span-3 sm:grid-cols-3 sm:items-start">
+        <legend className="flex items-center gap-1.5 pt-4 text-small font-semibold text-foreground">
           Duración esperada por estado
+          <Ayuda
+            texto={ayudaContent.notificaciones.duraciones}
+            titulo="Duración esperada"
+            dataCy="alertas-duraciones"
+          />
         </legend>
         {ALERTA_ESTADO_CLAVES.map((clave) => {
           const campo = duracionCampo(clave);

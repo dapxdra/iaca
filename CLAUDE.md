@@ -207,10 +207,10 @@ Vercel Cron ([vercel.json](./vercel.json), 13:00 UTC = 7:00 en Costa Rica) →
   trámite, desde lo último entre envío, revisión y cambio de estado. No usar `updated_at`:
   cambia con cualquier edición.
 - **Umbrales**: el de proyectos en `alertas_config` (fila única); los de trámites, uno
-  por estado en curso en `alertas_tramite_umbral` (0010_...); la duración esperada de
-  Preparación, Visado, Carga APT y Minutas, Mantenimiento y Dibujo en
-  `alertas_estado_umbral` (0014_..., clave de texto: `ALERTA_ESTADO_CLAVES` en
-  `proyecto-flujo.ts`). Dibujo pisa el umbral general de proyectos. Los edita solo admin. La
+  por estado en curso en `alertas_tramite_umbral` (0010_.../0019_...); la duración esperada
+  de cada estado de subproyecto en curso (`sub_pendiente`, `sub_enviado_apt`,
+  `sub_publico_defectuoso`), Visado, Mantenimiento y Dibujo en `alertas_estado_umbral`
+  (0014_.../0019_..., clave de texto: `ALERTA_ESTADO_CLAVES` en `proyecto-flujo.ts`). Dibujo pisa el umbral general de proyectos. Los edita solo admin. La
   vista expone `supera_umbral` y el panel de `/tramites` filtra por eso por defecto, para
   que muestre lo mismo que se avisa.
 - **Subproyectos** (`vw_subproyectos_demorados`, 0014_...): días desde
@@ -218,11 +218,17 @@ Vercel Cron ([vercel.json](./vercel.json), 13:00 UTC = 7:00 en Costa Rica) →
   `estados_secundarios_desde` (jsonb que mantiene un trigger; la app solo escribe
   `estados_secundarios`) para Visado/Mantenimiento. Se avisa una vez por subproyecto y
   estado (`notificaciones.subproyecto_estado`).
-- **Estados de trámite** (0010_...): Pendiente → Sellado CFIA → Calificación RN →
-  Público e Inscrito / Aprobado / Cancelado. "Público y Defectuoso" sigue en curso (se
+- **Estados de trámite** (0010_.../0019_...): un trámite principal va Pendiente → Sellado
+  CFIA → Calificación RN → Público e Inscrito / Aprobado / Cancelado; un visado, Pendiente →
+  Enviado → Aprobado / Rechazado (constraint `chk_tramite_estado_por_tipo`;
+  `estadosDeTramite()` en la app). "Público y Defectuoso" y "Rechazado" siguen en curso (se
   corrige y se vuelve a presentar). La lista de estados en curso vive en
-  `TRAMITE_ESTADOS_EN_CURSO` (`src/lib/proyecto-flujo.ts`) y en los triggers/vista SQL:
-  cambiarla en ambos lados.
+  `TRAMITE_ESTADOS_EN_CURSO` (`src/lib/proyecto-flujo.ts`) y en la función SQL
+  `tramite_en_curso()`, que usan los triggers y la vista: cambiarla en ambos lados.
+- **Estados de subproyecto** (0019_...): Pendiente → Enviado APT → Público e Inscrito
+  (final, como Cerrado) o Público y Defectuoso (vuelve a Enviado APT). Las transiciones
+  viven en `SUBPROYECTO_TRANSICIONES` y las correcciones en `esCorreccionSubproyecto`
+  (`proyecto-flujo.ts`), que repite el trigger `contar_correccion_subproyecto`.
 - **Service role**: `notificaciones` no tiene política de insert; solo el job escribe. El
   usuario lee las suyas y solo puede actualizar `leida_at` (grant por columna).
 - **Destinatarios**: todos los admin + el responsable si es admin/oficina. No se repite el

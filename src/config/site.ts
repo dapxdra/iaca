@@ -157,6 +157,8 @@ export const defaultDashboardRoute = dashboardNavForRole("admin")[0].href;
 export type DashboardPageContent = {
   title: string;
   description: string;
+  /** Qué hace la pantalla y para qué sirve; se abre con el "(?)" junto al título. */
+  ayuda?: string;
   docsRef: string;
 };
 
@@ -165,58 +167,167 @@ export const dashboardPages: Record<string, DashboardPageContent> = {
   proyectos: {
     title: "Proyectos",
     description:
-      "Listado de proyectos y subproyectos con filtros por ID, cliente, zona y estado (Contacto → Campo → Cálculo → Dibujo → Entrega).",
+      "Listado de proyectos y subproyectos con filtros por ID, cliente, zona y estado (Contacto → Campo → Cálculo → Dibujo → Trámite → Entrega).",
+    ayuda:
+      "Cada trabajo para un cliente es un proyecto. Desde acá se crean, se buscan y se abren para avanzar su estado, cargar subproyectos, trámites, archivos y eventos. Los filtros sirven para encontrar rápido lo que está en una etapa o zona.",
     docsRef: "docs/REQUIREMENTS.md sección 4.2",
   },
   cobros: {
     title: "Cobros",
     description:
       "Monto a cobrar y pagos registrados por proyecto, con saldo pendiente calculado automáticamente. Registro interno, no genera comprobantes fiscales.",
+    ayuda:
+      "Lleva cuánto se cobra por cada proyecto y cuánto ha pagado el cliente, para saber qué saldo queda. Incluye la calculadora de cotizaciones con las tarifas mínimas del colegio. No reemplaza la factura electrónica.",
     docsRef: "docs/REQUIREMENTS.md sección 4.10",
   },
   clientes: {
     title: "Clientes",
     description:
       "Control de clientes (personas físicas y jurídicas) y su historial de proyectos.",
+    ayuda:
+      "Ficha de cada cliente con sus datos de contacto y ubicación. Sirve para asociarle proyectos y, si se le da acceso al portal, para que vea el avance de sus proyectos y trámites.",
     docsRef: "docs/REQUIREMENTS.md sección 4.1",
   },
   bitacora: {
     title: "Bitácora de campo",
     description:
       "Registro diario de actividades de los trabajadores de campo, con carga de fotos.",
+    ayuda:
+      "Lo que se hizo cada día en campo: actividad, puntos levantados, fotos y archivos. Funciona sin señal: la entrada se guarda en el teléfono y se envía sola cuando vuelve la conexión.",
     docsRef: "docs/REQUIREMENTS.md sección 4.3",
   },
   tramites: {
     title: "Trámites gubernamentales",
     description:
       "Registro de envíos de documentos a entidades (Catastro Nacional, municipalidades, etc.), con fecha de envío y alertas de proyectos sin revisión.",
+    ayuda:
+      "Todos los trámites ante CFIA, Registro Nacional, municipalidades y demás, con sus visados. Sirve para dar seguimiento a cada envío: el panel de arriba muestra los que llevan más días sin movimiento de lo permitido para su estado.",
     docsRef: "docs/REQUIREMENTS.md sección 4.5",
   },
   kpi: {
     title: "Reportes KPI",
     description:
       "Indicadores por proyecto, zona, tipo de servicio y trabajador (tiempos de ciclo, proyectos a tiempo, volumen por zona y por servicio).",
+    ayuda:
+      "Números para medir cómo va el negocio: cuántos proyectos hay por región y servicio, cuánto tardan en promedio y qué porcentaje se entrega a tiempo. Se calculan solos con los datos de los proyectos; filtrá por fechas para comparar periodos.",
     docsRef: "docs/REQUIREMENTS.md sección 4.6",
   },
   notificaciones: {
     title: "Notificaciones",
     description:
       "Avisos de proyectos y trámites que llevan demasiado tiempo sin movimiento. También llegan por correo una vez al día.",
+    ayuda:
+      "Bandeja de avisos de trabajo demorado: proyectos, subproyectos y trámites que pasaron los días permitidos en su estado. Sirve para que nada se quede olvidado; cada aviso lleva directo al proyecto.",
     docsRef: "docs/REQUIREMENTS.md sección 10",
   },
   "mis-proyectos": {
     title: "Mis proyectos",
     description:
       "Seguimiento de tus proyectos con IACA: estado actual y fechas. Vista de solo lectura.",
+    ayuda:
+      "Acá ves en qué etapa está cada uno de tus proyectos y cómo van sus trámites. Es solo de consulta: ante cualquier duda, comunicate con IACA.",
     docsRef: "docs/REQUIREMENTS.md sección 3 (rol cliente)",
   },
 };
 
-/** Valores iniciales del trámite que se crea junto con un subproyecto. */
+/**
+ * Texto de ayuda de los trámites que se crean junto con un subproyecto. Las
+ * entidades y los visados sugeridos viven en src/lib/proyecto-flujo.ts
+ * (`entidadSugerida`, `VISADOS_SUGERIDOS`, `tramitesSugeridos`).
+ */
 export const subproyectoTramiteDefaults = {
-  entidad: "Registro Nacional — Catastro",
-  tipoTramite: "plano_catastrado", // valor de TRAMITE_TIPOS (src/lib/proyecto-flujo.ts)
-  hint: "El trámite se crea en estado Pendiente y queda asociado a este subproyecto, que arranca en Trámite.",
+  hint: "Los trámites quedan asociados a este subproyecto, que arranca en Pendiente.",
+};
+
+/**
+ * Textos de los botones de ayuda "(?)" (`src/components/ui/ayuda.tsx`): qué
+ * hace cada función y para qué sirve. Los de cada pantalla están en
+ * `dashboardPages[...].ayuda`.
+ */
+export const ayudaContent = {
+  proyecto: {
+    flujo:
+      "Muestra en qué etapa va el proyecto: Contacto → Cotización/Agenda → Campo/Cálculo → Georeferencia → Dibujo → Trámite → Entrega. Sirve para saber qué falta, y las alertas miden cuántos días lleva en cada etapa.",
+    cambiarEstado:
+      "Mueve el proyecto a otra etapa. Solo ofrece los cambios válidos; volver a una etapa anterior queda registrado como corrección. Para pasar de Trámite a Entrega o cerrar, no puede quedar ningún trámite en curso ni subproyecto sin terminar.",
+    entero:
+      "El entero es el comprobante del pago en el banco de los derechos del trámite. Marcalo cuando esté pagado: sirve para no presentar el plano sin el pago listo. Queda registrado quién lo marcó y cuándo.",
+    informacion:
+      "Datos generales del proyecto: cliente, ubicación, región, responsable y fechas. Se cambian con el botón Editar de arriba.",
+    subproyectos:
+      "Partes del proyecto que se tramitan por separado (por ejemplo, cada lote de una segregación). Cada uno avanza solo: Pendiente → Enviado APT → Público e Inscrito, o Público y Defectuoso si hay que corregir y reingresar.",
+    estadoSubproyecto:
+      "Cambia el estado del subproyecto. Caer en Público y Defectuoso o volver a Pendiente cuenta como corrección. Para pasar a Público e Inscrito, sus trámites tienen que estar resueltos.",
+    estadosSecundarios:
+      "Estados que corren en paralelo al principal: Mantenimiento, Apelación y Visado. Se marcan y desmarcan sin tocar el estado principal, y Mantenimiento y Visado tienen su propia alerta de demora.",
+    eventos:
+      "Indicaciones y hechos importantes del proyecto: llamadas, acuerdos, visitas, instrucciones del cliente. Es el historial para que cualquiera del equipo sepa qué se habló.",
+    tramites:
+      "Envíos de este proyecto a CFIA, Registro Nacional, municipalidad y demás, con sus visados debajo del trámite que los necesita. Los que siguen en curso no dejan pasar a Entrega y avisan si se quedan sin movimiento.",
+    agregarTramites:
+      "Crea varios trámites de una vez, con los visados que necesite cada uno. Los visados quedan ligados a su trámite: así se ve qué está esperando cada envío.",
+    cobro:
+      "Resumen de lo que se cobra por el proyecto, lo pagado y el saldo. Los pagos y abonos se registran en Cobros.",
+    archivos:
+      "Planos, documentos y fotos del proyecto. Se guardan de forma privada; cada enlace de descarga vence en una hora.",
+    bitacora:
+      "Las últimas entradas de la bitácora de campo de este proyecto, con lo que se hizo y las fotos.",
+  },
+  formularios: {
+    tipoServicio:
+      "Qué trabajo se hace (levantamiento, catastro, replanteo…). Sugiere los trámites al crear subproyectos y agrupa los reportes KPI por servicio.",
+    zona:
+      "Región MIDEPLAN donde está el proyecto. Se usa para agrupar los reportes KPI por zona.",
+    responsable:
+      "Persona a cargo del proyecto. Recibe los avisos cuando el proyecto o sus trámites se demoran.",
+    entregaEstimada:
+      "Fecha comprometida con el cliente. El KPI de cumplimiento compara contra esta fecha la entrega real.",
+    tramitesSubproyecto:
+      "Marcá los trámites que necesita este subproyecto y, debajo de cada uno, sus visados. Se crean todos juntos al guardar, ligados al subproyecto.",
+    necesarioPara:
+      "Si este trámite es un visado u otro requisito de otro trámite, elegí cuál. Así el trámite principal muestra qué está esperando.",
+    estadoTramite:
+      "Un trámite principal pasa por Pendiente → Sellado CFIA → Calificación RN → Público. Un visado usa Pendiente → Enviado → Aprobado o Rechazado. Rechazado y Público y Defectuoso siguen en curso: hay que corregir y reenviar.",
+    accesoPortal:
+      "Le envía al cliente un correo para que cree su contraseña y vea sus proyectos y trámites en el portal, solo lectura.",
+  },
+  tramites: {
+    alertas:
+      "Trámites en curso que pasaron los días permitidos sin revisión ni cambio de estado. El umbral de cada estado se ajusta en Notificaciones.",
+  },
+  notificaciones: {
+    bandeja:
+      "Tus avisos de trabajo demorado. Marcalos como leídos al revisarlos; si el trabajo sigue demorado, el aviso se repite según la configuración.",
+    config:
+      "Cuántos días se tolera cada etapa antes de avisar y cada cuánto se repite el aviso. La revisión corre sola todos los días a las 7:00; Revisar ahora la corre en el momento.",
+    umbralesTramite:
+      "Días que un trámite puede quedarse sin revisión ni cambio en cada estado en curso antes de avisar.",
+    duraciones:
+      "Días que se espera que un subproyecto (o un proyecto en Dibujo) pase en cada estado. Al superarlos, se avisa al responsable y a los administradores.",
+  },
+  cobros: {
+    monto: "Total que se le cobra al cliente por este proyecto. El saldo se calcula restando los pagos.",
+    pago: "Registra un pago o abono del cliente con su fecha y medio de pago. Baja el saldo pendiente.",
+    pagos: "Historial de pagos de este proyecto. Sirve para conciliar con el cliente lo que ya pagó.",
+    cotizador:
+      "Calcula los honorarios mínimos según el reglamento de tarifas del colegio. Sirve como base para cotizar; se puede exportar en PDF para el cliente.",
+  },
+  kpi: {
+    porZona: "Cuántos proyectos hay en cada región MIDEPLAN. Muestra dónde se concentra el trabajo.",
+    ciclo:
+      "Días promedio entre el inicio y la entrega real de los proyectos cerrados, por región. Sirve para ver dónde los trabajos tardan más.",
+    detalleZona: "Los mismos números por región en tabla: total, activos, cerrados y ciclo promedio.",
+    porServicio: "Cuántos proyectos hay de cada tipo de servicio.",
+    detalleServicio:
+      "Por tipo de servicio: total, activos, cuántos se entregaron a tiempo y cuánto tardan en promedio.",
+    detalleProyecto:
+      "Cada proyecto con sus fechas, subproyectos, bitácora y si se entregó a tiempo. Sirve para encontrar los casos que mueven los promedios.",
+  },
+  portal: {
+    avance: "La etapa en la que está tu proyecto dentro del proceso de IACA.",
+    informacion: "Datos principales de tu proyecto: servicio, responsable en IACA, ubicación y fechas.",
+    tramites: "Los trámites de tu proyecto ante las instituciones y el estado en que están.",
+  },
 };
 
 export const cotizadorContent = {
@@ -380,9 +491,14 @@ export const processSteps = [
     detalle: "Se elabora el plano o entregable final.",
   },
   {
+    key: "tramite",
+    titulo: "Trámite",
+    detalle: "Si aplica, se tramita ante las entidades, con los visados que requiera.",
+  },
+  {
     key: "entrega",
     titulo: "Entrega",
-    detalle: "Se entrega al cliente y, si aplica, se tramita ante entidades.",
+    detalle: "Se entrega al cliente el plano o entregable final.",
   },
 ] as const;
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { FileDown, RotateCcw } from "lucide-react";
-import { cotizadorContent } from "@/config/site";
+import { cotizadorContent, ayudaContent } from "@/config/site";
 import { formatColones } from "@/lib/format";
 import type { DatosCliente } from "@/lib/cotizacion-pdf";
 import { Button } from "@/components/ui/button";
@@ -197,7 +197,7 @@ export function Cotizador() {
   return (
     <Section
       title={cotizadorContent.title}
-      dataCy="cotizador"
+      ayuda={ayudaContent.cobros.cotizador} dataCy="cotizador"
       action={
         <Button variant="ghost" size="sm" onClick={reiniciar} data-cy="cotizador-reiniciar">
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reiniciar

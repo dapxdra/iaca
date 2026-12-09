@@ -4,13 +4,24 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { FormDialog } from "@/components/ui/dialog";
 import { ActionForm } from "@/components/ui/action-form";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Textarea } from "@/components/ui/field";
 import { subproyectoTramiteDefaults } from "@/config/site";
-import { TRAMITE_TIPOS, TRAMITE_TIPO_LABEL } from "@/lib/proyecto-flujo";
+import { tramitesSugeridos } from "@/lib/proyecto-flujo";
 import { createSubproyectoAction } from "../actions";
+import { TramitesPicker } from "./tramites-picker";
 
-export function SubproyectoDialog({ proyectoId }: { proyectoId: string }) {
+export function SubproyectoDialog({
+  proyectoId,
+  canton,
+  tipoServicio,
+}: {
+  proyectoId: string;
+  canton: string | null;
+  tipoServicio: string | null;
+}) {
   const [necesitaTramite, setNecesitaTramite] = useState(false);
+  // Cambia en cada alta para que el selector vuelva a los sugeridos.
+  const [altas, setAltas] = useState(0);
 
   return (
     <FormDialog
@@ -30,6 +41,7 @@ export function SubproyectoDialog({ proyectoId }: { proyectoId: string }) {
           action={createSubproyectoAction}
           onDone={() => {
             setNecesitaTramite(false);
+            setAltas((n) => n + 1);
             close();
           }}
           toastTitle="Subproyecto"
@@ -59,39 +71,15 @@ export function SubproyectoDialog({ proyectoId }: { proyectoId: string }) {
               </label>
 
               {necesitaTramite && (
-                <div className="grid animate-fade-in gap-4 rounded-md border border-border bg-surface-sunken p-4 sm:grid-cols-2">
-                  <Field label="Entidad" htmlFor="sp-entidad" required error={errors.entidad}>
-                    <Input
-                      id="sp-entidad"
-                      name="entidad"
-                      defaultValue={subproyectoTramiteDefaults.entidad}
-                      required
-                      data-cy="subproyecto-tramite-entidad"
-                    />
-                  </Field>
-                  <Field
-                    label="Tipo de trámite"
-                    htmlFor="sp-tipo"
-                    required
-                    error={errors.tipo_tramite}
-                  >
-                    <Select
-                      id="sp-tipo"
-                      name="tipo_tramite"
-                      defaultValue={subproyectoTramiteDefaults.tipoTramite}
-                      required
-                      data-cy="subproyecto-tramite-tipo"
-                    >
-                      {TRAMITE_TIPOS.map((t) => (
-                        <option key={t} value={t}>
-                          {TRAMITE_TIPO_LABEL[t]}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <p className="text-small text-muted-foreground sm:col-span-2">
-                    {subproyectoTramiteDefaults.hint}
-                  </p>
+                <div className="flex animate-fade-in flex-col gap-3 rounded-md border border-border bg-surface-sunken p-4">
+                  <TramitesPicker
+                    key={altas}
+                    sugeridos={tramitesSugeridos(tipoServicio)}
+                    canton={canton}
+                    errors={errors}
+                    idPrefix="subproyecto"
+                  />
+                  <p className="text-small text-muted-foreground">{subproyectoTramiteDefaults.hint}</p>
                 </div>
               )}
             </>

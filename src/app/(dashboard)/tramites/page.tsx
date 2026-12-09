@@ -1,17 +1,18 @@
 import Link from "next/link";
-import { AlertTriangle, FileStack, ShieldCheck } from "lucide-react";
-import { dashboardPages } from "@/config/site";
+import { AlertTriangle, CornerDownRight, FileStack, ShieldCheck } from "lucide-react";
+import { ayudaContent, dashboardPages } from "@/config/site";
+import { Ayuda } from "@/components/ui/ayuda";
 import { requireRole, isStaff } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { parseDateRange } from "@/lib/date-range";
-import { listTramites, listAlertas } from "@/services/tramites.service";
+import { listTramites, listAlertas, listTramitePadreOptions } from "@/services/tramites.service";
 import { listProyectoOptions, listSubproyectoOptions } from "@/services/proyectos.service";
 import { DashboardPageHeader } from "../_components/page-header";
 import { DateRangeFilter } from "../_components/date-range-filter";
 import { TableWrap, Th, Td, MobileOnly } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EstadoTramiteBadge } from "@/components/ui/badge";
-import { TRAMITE_TIPO_LABEL } from "@/lib/proyecto-flujo";
+import { TRAMITE_TIPO_LABEL, agruparSubtramites } from "@/lib/proyecto-flujo";
 import { DeleteForm } from "@/components/ui/delete-form";
 import { TramiteDialog } from "./tramite-dialog";
 import { deleteTramiteAction } from "./actions";
@@ -52,12 +53,14 @@ export default async function TramitesPage({
     return qs.size > 0 ? `/tramites?${qs.toString()}` : "/tramites";
   }
 
-  const [alertas, tramites, proyectos, subproyectos] = await Promise.all([
+  const [alertas, tramites, proyectos, subproyectos, padres] = await Promise.all([
     listAlertas(umbralDias),
     listTramites(undefined, fechaEnvio),
     canWrite ? listProyectoOptions() : Promise.resolve([]),
     canWrite ? listSubproyectoOptions() : Promise.resolve([]),
+    canWrite ? listTramitePadreOptions() : Promise.resolve([]),
   ]);
+  const conSubtramites = new Set(tramites.map((t) => t.tramite_padre_id).filter(Boolean));
 
   return (
     <div data-cy="page-tramites" className="flex animate-fade-in flex-col gap-6">
@@ -65,7 +68,7 @@ export default async function TramitesPage({
         content={dashboardPages.tramites}
         action={
           canWrite && proyectos.length > 0 ? (
-            <TramiteDialog proyectos={proyectos} subproyectos={subproyectos} />
+            <TramiteDialog proyectos={proyectos} subproyectos={subproyectos} padres={padres} />
           ) : null
         }
       />
@@ -88,6 +91,7 @@ export default async function TramitesPage({
                 : `Sin movimiento hace ${umbralDias}+ días`}
               <span className="ml-1.5 tabular-nums text-muted-foreground">({alertas.length})</span>
             </h2>
+            <Ayuda texto={ayudaContent.tramites.alertas} titulo="Trámites demorados" dataCy="tramites-alertas" />
           </div>
           <div
             className="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface-raised p-0.5"
@@ -175,7 +179,7 @@ export default async function TramitesPage({
             description="Registrá el primer envío a una entidad para darle seguimiento."
             action={
               canWrite && proyectos.length > 0 ? (
-                <TramiteDialog proyectos={proyectos} subproyectos={subproyectos} />
+                <TramiteDialog proyectos={proyectos} subproyectos={subproyectos} padres={padres} />
               ) : null
             }
           />
@@ -199,9 +203,16 @@ export default async function TramitesPage({
             </tr>
           </thead>
           <tbody>
-            {tramites.map((t) => (
+            {agruparSubtramites(tramites).map(({ tramite: t, anidado, esperando }) => (
               <tr key={t.id} data-cy={`tramite-row-${t.id}`} className="group">
-                <Td className="whitespace-nowrap">
+                <Td className={`whitespace-nowrap ${anidado ? "pl-9" : ""}`}>
+                  {anidado && (
+                    <CornerDownRight
+                      className="-ml-5 mr-1 inline h-4 w-4 align-text-bottom text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {anidado && <span className="sr-only">Sub-trámite: </span>}
                   {t.proyecto ? (
                     <Link
                       href={`/proyectos/${t.proyecto.id}`}
@@ -222,7 +233,17 @@ export default async function TramitesPage({
                     {TRAMITE_TIPO_LABEL[t.tipo_tramite]}
                   </MobileOnly>
                 </Td>
-                <Td hideOnMobile className="text-foreground">{t.entidad}</Td>
+                <Td hideOnMobile className="text-foreground">
+                  {t.entidad}
+                  {esperando.length > 0 && (
+                    <span
+                      className="block text-small font-medium text-warning"
+                      data-cy={`tramite-esperando-${t.id}`}
+                    >
+                      Esperando: {esperando.map((e) => TRAMITE_TIPO_LABEL[e]).join(", ")}
+                    </span>
+                  )}
+                </Td>
                 <Td hideOnMobile className="text-muted-foreground">
                   {TRAMITE_TIPO_LABEL[t.tipo_tramite]}
                 </Td>
@@ -239,7 +260,13 @@ export default async function TramitesPage({
                 {canWrite && (
                   <Td className="text-right">
                     <div className="flex justify-end gap-2 opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                      <TramiteDialog proyectos={proyectos} subproyectos={subproyectos} tramite={t} />
+                      <TramiteDialog
+                        proyectos={proyectos}
+                        subproyectos={subproyectos}
+                        padres={padres}
+                        tramite={t}
+                        tieneSubtramites={conSubtramites.has(t.id)}
+                      />
                       <DeleteForm
                         action={deleteTramiteAction}
                         id={t.id}

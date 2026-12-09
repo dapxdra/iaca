@@ -7,8 +7,10 @@ import {
   cambiarEstadoSchema,
   cambiarEstadoSubproyectoSchema,
   estadosSecundariosSchema,
+  enteroPagadoSchema,
   subproyectoSchema,
   actualizarEstadosSecundarios,
+  marcarEnteroPagado,
   createProyecto,
   updateProyecto,
   deleteProyecto,
@@ -18,6 +20,7 @@ import {
   deleteSubproyecto,
 } from "@/services/proyectos.service";
 import { eventoSchema, createEvento, deleteEvento } from "@/services/eventos.service";
+import { agregarTramitesSchema, crearTramitesConVisados } from "@/services/tramites.service";
 
 export const createProyectoAction = makeFormAction({
   schema: proyectoSchema,
@@ -51,7 +54,7 @@ export const cambiarEstadoAction = makeFormAction({
 export const createSubproyectoAction = makeFormAction({
   schema: subproyectoSchema,
   handler: (data) => createSubproyecto(data),
-  revalidate: "/proyectos",
+  revalidate: ["/proyectos", "/tramites"],
   successMessage: "Subproyecto agregado.",
 });
 
@@ -69,11 +72,32 @@ export const cambiarEstadoSubproyectoAction = makeFormAction({
   successMessage: "Estado del subproyecto actualizado.",
 });
 
+export const agregarTramitesAction = makeFormAction({
+  schema: agregarTramitesSchema,
+  handler: async ({ proyecto_id, subproyecto_id, tramites }) => {
+    const n = await crearTramitesConVisados({
+      proyectoId: proyecto_id,
+      subproyectoId: subproyecto_id,
+      seleccion: tramites,
+    });
+    return n === 1 ? "Se creó 1 trámite." : `Se crearon ${n} trámites.`;
+  },
+  revalidate: ["/proyectos", "/tramites"],
+  successMessage: "Trámites creados.",
+});
+
 export const estadosSecundariosAction = makeFormAction({
   schema: estadosSecundariosSchema,
   handler: (data) => actualizarEstadosSecundarios(data),
   revalidate: "/proyectos",
   successMessage: "Estados de segundo plano actualizados.",
+});
+
+export const enteroPagadoAction = makeFormAction({
+  schema: enteroPagadoSchema,
+  handler: (data) => marcarEnteroPagado(data),
+  revalidate: "/proyectos",
+  successMessage: "Entero actualizado.",
 });
 
 export const createEventoAction = makeFormAction({

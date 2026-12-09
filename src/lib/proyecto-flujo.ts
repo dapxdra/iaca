@@ -5,15 +5,23 @@
  * sí toca Supabase y no se puede importar desde el cliente).
  *
  * Proyecto: Contacto → Cotización/Agenda → Cálculo → Georeferencia → Dibujo →
- * Entrega. Georeferencia es una compuerta: no se pasa a Dibujo mientras haya
- * subproyectos abiertos o trámites en curso (ver `motivoBloqueo`).
+ * Trámite → Entrega. Trámite es una compuerta: no se pasa a Entrega mientras
+ * haya subproyectos abiertos o trámites en curso (ver `motivoBloqueo`).
  *
- * Subproyecto: Trámite → Carga APT → Minutas → Preparación, más estados de segundo plano
+ * Proyecto: se puede retroceder a cualquier estado anterior (corrección);
+ * desde el último se puede Cerrar; desde cualquier punto, Cancelar; lo
+ * cancelado se reabre al primer estado.
+ *
+ * Subproyecto: Pendiente → Enviado APT → Público e Inscrito (final) o Público
+ * y Defectuoso, que se corrige y se reingresa a Enviado APT. Cancelar desde
+ * cualquier punto; reabrir a Pendiente. Caer en Defectuoso o volver a
+ * Pendiente cuenta una corrección. Más estados de segundo plano
  * (Mantenimiento, Apelación, Visado) que conviven con el principal.
  *
- * En ambos se puede retroceder a cualquier estado anterior (correcciones);
- * desde el último se puede Cerrar; desde cualquier punto se puede Cancelar; lo
- * cancelado se reabre al primer estado. Debe coincidir con 0013_.../0014_...
+ * Trámite principal: etapas CFIA/Registro Nacional. Visado: Pendiente →
+ * Enviado → Aprobado o Rechazado.
+ *
+ * Debe coincidir con 0013_.../0014_.../0017_.../0019_...
  */
 import type { Database } from "@/types/database";
 
@@ -28,15 +36,22 @@ export const ESTADO_FLOW: ProyectoEstado[] = [
   "calculo",
   "georeferencia",
   "dibujo",
+  "tramite",
   "entrega",
 ];
 
-export const SUBPROYECTO_FLOW: SubproyectoEstado[] = [
-  "tramite",
-  "carga_apt",
-  "minutas",
-  "preparacion",
-];
+/**
+ * A qué estados puede pasar un subproyecto desde cada uno. No es lineal:
+ * Enviado APT se resuelve en Inscrito o en Defectuoso, y Defectuoso vuelve a
+ * Enviado APT al reingresar. Público e Inscrito es final, como Cerrado.
+ */
+const SUBPROYECTO_TRANSICIONES: Record<SubproyectoEstado, SubproyectoEstado[]> = {
+  pendiente: ["enviado_apt", "cancelado"],
+  enviado_apt: ["pendiente", "publico_inscrito", "publico_defectuoso", "cancelado"],
+  publico_defectuoso: ["pendiente", "enviado_apt", "cancelado"],
+  publico_inscrito: [],
+  cancelado: ["pendiente"],
+};
 
 export const SUBPROYECTO_ESTADOS_SECUNDARIOS = [
   "mantenimiento",
@@ -75,7 +90,7 @@ export function transicionesValidas(desde: ProyectoEstado): ProyectoEstado[] {
 
 /** Transiciones válidas de un subproyecto. Se re-valida en el servidor. */
 export function transicionesSubproyecto(desde: SubproyectoEstado): SubproyectoEstado[] {
-  return transiciones(SUBPROYECTO_FLOW, desde) as SubproyectoEstado[];
+  return SUBPROYECTO_TRANSICIONES[desde];
 }
 
 /** Si ir de `desde` a `hacia` es volver atrás en el flujo (una corrección). */
@@ -85,18 +100,32 @@ export function esCorreccion(flow: readonly string[], desde: string, hacia: stri
   return i >= 0 && j >= 0 && j < i;
 }
 
+/**
+ * Si el cambio suma una corrección al subproyecto: caer en Público y
+ * Defectuoso o volver a Pendiente. Igual que el trigger de 0019_...
+ */
+export function esCorreccionSubproyecto(desde: SubproyectoEstado, hacia: SubproyectoEstado): boolean {
+  return (
+    desde !== hacia &&
+    (hacia === "publico_defectuoso" ||
+      (hacia === "pendiente" && (desde === "enviado_apt" || desde === "publico_defectuoso")))
+  );
+}
+
 export type TramiteEstado = Database["public"]["Enums"]["tramite_estado"];
 
 /**
  * Estados no finales: bloquean el cierre y generan alertas. Debe coincidir
- * con los triggers y la vista de 0010_... "Público y defectuoso" sigue en
- * curso: el plano se corrige y se vuelve a presentar.
+ * con `tramite_en_curso()` (0019_...). "Público y defectuoso" y "Rechazado"
+ * siguen en curso: se corrige y se vuelve a presentar.
  */
 export const TRAMITE_ESTADOS_EN_CURSO = [
   "pendiente",
   "sellado_cfia",
   "calificacion_rn",
   "publico_defectuoso",
+  "enviado",
+  "rechazado",
 ] as const satisfies readonly TramiteEstado[];
 
 export type TramiteEstadoEnCurso = (typeof TRAMITE_ESTADOS_EN_CURSO)[number];
@@ -117,9 +146,10 @@ export const umbralCampo = (estado: TramiteEstadoEnCurso) => `umbral_${estado}` 
  * comparten una duración. Debe coincidir con `alertas_estado_umbral` (0014_...).
  */
 export const ALERTA_ESTADO_CLAVES = [
-  "preparacion",
+  "sub_pendiente",
+  "sub_enviado_apt",
+  "sub_publico_defectuoso",
   "visado",
-  "apt_minutas",
   "mantenimiento",
   "dibujo",
 ] as const;
@@ -127,43 +157,141 @@ export const ALERTA_ESTADO_CLAVES = [
 export type AlertaEstadoClave = (typeof ALERTA_ESTADO_CLAVES)[number];
 
 export const ALERTA_ESTADO_LABEL: Record<AlertaEstadoClave, string> = {
-  preparacion: "Preparación",
-  visado: "Visado",
-  apt_minutas: "Carga APT y Minutas",
+  sub_pendiente: "Subproyecto pendiente",
+  sub_enviado_apt: "Subproyecto enviado APT",
+  sub_publico_defectuoso: "Subproyecto defectuoso",
+  visado: "Visado (segundo plano)",
   mantenimiento: "Mantenimiento",
   dibujo: "Dibujo (proyecto)",
 };
 
 export const duracionCampo = (clave: AlertaEstadoClave) => `duracion_${clave}` as const;
 
-/** Orden en que se ofrecen los estados en los formularios. */
-export const TRAMITE_ESTADOS = [
-  ...TRAMITE_ESTADOS_EN_CURSO,
+/** Estados de un trámite principal, en el orden en que se ofrecen. */
+export const TRAMITE_ESTADOS_PRINCIPAL = [
+  "pendiente",
+  "sellado_cfia",
+  "calificacion_rn",
+  "publico_defectuoso",
   "publico_inscrito",
   "publico_aprobado",
   "publico_cancelado",
 ] as const satisfies readonly TramiteEstado[];
 
+/** Estados de un visado (0018_...). Rechazado sigue en curso: se corrige y se reenvía. */
+export const TRAMITE_ESTADOS_VISADO = [
+  "pendiente",
+  "enviado",
+  "aprobado",
+  "rechazado",
+] as const satisfies readonly TramiteEstado[];
+
+/** Todos los estados de trámite; cuál aplica depende del tipo (`estadosDeTramite`). */
+export const TRAMITE_ESTADOS = [
+  ...TRAMITE_ESTADOS_PRINCIPAL,
+  "enviado",
+  "aprobado",
+  "rechazado",
+] as const satisfies readonly TramiteEstado[];
+
+/** Estados que admite un trámite según su tipo. La base lo exige con un constraint (0019_...). */
+export function estadosDeTramite(tipo: TramiteTipo): readonly TramiteEstado[] {
+  return esVisado(tipo) ? TRAMITE_ESTADOS_VISADO : TRAMITE_ESTADOS_PRINCIPAL;
+}
+
 export type TramiteTipo = Database["public"]["Enums"]["tramite_tipo"];
 
-export const TRAMITE_TIPOS = [
+/** Trámites que se eligen para un subproyecto; los visados cuelgan de ellos. */
+export const TRAMITE_TIPOS_PRINCIPALES = [
   "plano_catastrado",
   "consultoria",
   "alineamiento",
+] as const satisfies readonly TramiteTipo[];
+
+/** Sub-trámites: se necesitan para un trámite principal (`tramite_padre_id`, 0017_...). */
+export const TRAMITE_TIPOS_VISADO = [
+  "visado_municipal",
+  "visado_invu",
+  "visado_mopt",
+  "visado_aya",
+  "visado_otro",
+] as const satisfies readonly TramiteTipo[];
+
+export type TramiteTipoPrincipal = (typeof TRAMITE_TIPOS_PRINCIPALES)[number];
+export type TramiteTipoVisado = (typeof TRAMITE_TIPOS_VISADO)[number];
+
+export const TRAMITE_TIPOS = [
+  ...TRAMITE_TIPOS_PRINCIPALES,
+  ...TRAMITE_TIPOS_VISADO,
 ] as const satisfies readonly TramiteTipo[];
 
 export const TRAMITE_TIPO_LABEL: Record<TramiteTipo, string> = {
   plano_catastrado: "Plano catastrado",
   consultoria: "Consultoría",
   alineamiento: "Alineamiento",
+  visado_municipal: "Visado municipal",
+  visado_invu: "Visado INVU",
+  visado_mopt: "Visado MOPT",
+  visado_aya: "Visado AyA / ASADA",
+  visado_otro: "Otro visado",
 };
 
-/** Un subproyecto cancelado no bloquea: ya no tiene trabajo pendiente. */
-export const SUBPROYECTO_ESTADOS_TERMINADOS: SubproyectoEstado[] = ["cerrado", "cancelado"];
+export function esVisado(tipo: TramiteTipo): tipo is TramiteTipoVisado {
+  return (TRAMITE_TIPOS_VISADO as readonly TramiteTipo[]).includes(tipo);
+}
 
 /**
- * Por qué no se puede cerrar un proyecto o subproyecto (o sacar un proyecto
- * de Georeferencia hacia Dibujo), o `null` si se puede. Lo usa la UI para
+ * Entidad con que se precarga cada trámite al elegirlo; se puede corregir.
+ * Vacío = no hay una obvia y hay que escribirla. El visado municipal usa el
+ * cantón del proyecto si lo tiene.
+ */
+export function entidadSugerida(tipo: TramiteTipo, canton?: string | null): string {
+  switch (tipo) {
+    case "plano_catastrado":
+      return "Registro Nacional — Catastro";
+    case "visado_municipal":
+      return canton ? `Municipalidad de ${canton}` : "Municipalidad";
+    case "visado_invu":
+      return "INVU";
+    case "visado_mopt":
+      return "MOPT";
+    case "visado_aya":
+      return "AyA / ASADA";
+    default:
+      return "";
+  }
+}
+
+/**
+ * Visados que se marcan solos al elegir un trámite principal. Es una
+ * sugerencia: se pueden desmarcar o agregar otros.
+ */
+export const VISADOS_SUGERIDOS: Record<TramiteTipoPrincipal, readonly TramiteTipoVisado[]> = {
+  plano_catastrado: ["visado_municipal"],
+  consultoria: [],
+  alineamiento: [],
+};
+
+/**
+ * Trámites principales que se marcan solos según el tipo de servicio del
+ * proyecto (texto libre: se busca por palabra). Sin coincidencia, el plano
+ * catastrado, que es el trámite habitual.
+ */
+export function tramitesSugeridos(tipoServicio?: string | null): TramiteTipoPrincipal[] {
+  const t = (tipoServicio ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const sugeridos: TramiteTipoPrincipal[] = [];
+  if (t.includes("catastr")) sugeridos.push("plano_catastrado");
+  if (t.includes("alinea")) sugeridos.push("alineamiento");
+  if (t.includes("consult")) sugeridos.push("consultoria");
+  return sugeridos.length > 0 ? sugeridos : ["plano_catastrado"];
+}
+
+/** Inscrito es el final del subproyecto; uno cancelado tampoco bloquea: ya no tiene trabajo pendiente. */
+export const SUBPROYECTO_ESTADOS_TERMINADOS: SubproyectoEstado[] = ["publico_inscrito", "cancelado"];
+
+/**
+ * Por qué no se puede cerrar un proyecto o subproyecto (o pasar un proyecto
+ * de Trámite a Entrega), o `null` si se puede. Lo usa la UI para
  * deshabilitar la opción y el servicio para rechazarla. Para un subproyecto,
  * `subproyectosAbiertos` siempre es 0.
  */
@@ -172,7 +300,7 @@ export function motivoBloqueo({
   tramitesEnCurso,
   subproyectosAbiertos = 0,
 }: {
-  accion?: "cerrar" | "pasar a Dibujo";
+  accion?: "cerrar" | "pasar a Entrega" | "pasar a Público e Inscrito";
   tramitesEnCurso: number;
   subproyectosAbiertos?: number;
 }): string | null {
@@ -185,9 +313,48 @@ export function motivoBloqueo({
   if (subproyectosAbiertos > 0) {
     motivos.push(
       subproyectosAbiertos === 1
-        ? "1 subproyecto sin cerrar"
-        : `${subproyectosAbiertos} subproyectos sin cerrar`
+        ? "1 subproyecto sin terminar"
+        : `${subproyectosAbiertos} subproyectos sin terminar`
     );
   }
   return motivos.length > 0 ? `No se puede ${accion}: hay ${motivos.join(" y ")}.` : null;
+}
+
+type TramiteAgrupable = {
+  id: string;
+  tramite_padre_id: string | null;
+  tipo_tramite: TramiteTipo;
+  estado: TramiteEstado;
+};
+
+/**
+ * Ordena una lista de trámites dejando cada sub-trámite justo debajo de su
+ * padre (si el padre está en la lista; si no, queda en su lugar). Para cada
+ * padre devuelve qué sub-trámites siguen en curso: la UI lo muestra como
+ * aviso ("Esperando: Visado municipal"), no bloquea nada.
+ */
+export function agruparSubtramites<T extends TramiteAgrupable>(
+  tramites: readonly T[]
+): { tramite: T; anidado: boolean; esperando: TramiteTipo[] }[] {
+  const ids = new Set(tramites.map((t) => t.id));
+  const hijos = new Map<string, T[]>();
+  for (const t of tramites) {
+    if (t.tramite_padre_id && ids.has(t.tramite_padre_id)) {
+      hijos.set(t.tramite_padre_id, [...(hijos.get(t.tramite_padre_id) ?? []), t]);
+    }
+  }
+
+  return tramites
+    .filter((t) => !(t.tramite_padre_id && ids.has(t.tramite_padre_id)))
+    .flatMap((t) => {
+      const subs = hijos.get(t.id) ?? [];
+      return [
+        {
+          tramite: t,
+          anidado: false,
+          esperando: subs.filter((s) => esTramiteEnCurso(s.estado)).map((s) => s.tipo_tramite),
+        },
+        ...subs.map((s) => ({ tramite: s, anidado: true, esperando: [] })),
+      ];
+    });
 }

@@ -142,7 +142,7 @@ export default function HomePage() {
                 Cómo trabajamos
               </h2>
             </Reveal>
-            <ol className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
+            <ol className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-6">
               {processSteps.map((step, index) => (
                 <Reveal key={step.key} delay={index * 90} as="li">
                   <div className="relative">

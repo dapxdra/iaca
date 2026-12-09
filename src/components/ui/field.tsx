@@ -1,4 +1,5 @@
 import { forwardRef } from "react";
+import { Ayuda } from "@/components/ui/ayuda";
 
 /**
  * Campos de formulario del design system. `Field` = label + control + mensaje
@@ -19,6 +20,7 @@ export function Field({
   htmlFor,
   error,
   hint,
+  ayuda,
   required,
   children,
 }: {
@@ -26,15 +28,28 @@ export function Field({
   htmlFor: string;
   error?: string;
   hint?: string;
+  /** Qué es este dato y para qué se usa; se abre con el "(?)" junto a la etiqueta. */
+  ayuda?: string;
   required?: boolean;
   children: React.ReactNode;
 }) {
+  const etiqueta = (
+    <label htmlFor={htmlFor} className="text-small font-medium text-foreground">
+      {label}
+      {required && <span className="text-danger"> *</span>}
+    </label>
+  );
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-small font-medium text-foreground">
-        {label}
-        {required && <span className="text-danger"> *</span>}
-      </label>
+      {/* El botón va fuera del <label>: dentro, un clic también activaría el campo. */}
+      {ayuda ? (
+        <div className="flex items-center gap-1.5">
+          {etiqueta}
+          <Ayuda texto={ayuda} titulo={label} dataCy={htmlFor} />
+        </div>
+      ) : (
+        etiqueta
+      )}
       {children}
       {/* Los `id` siguen el patrón `<campo>-hint` / `<campo>-error` para que el
           control pueda apuntarlos con `aria-describedby` y el lector de

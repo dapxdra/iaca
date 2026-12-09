@@ -8,9 +8,9 @@
  *    `cambiarEstado` y `cambiarEstadoSubproyecto` validan la transición.
  *  - Al pasar a "entrega" sin fecha de entrega real, se deja como está (la
  *    fecha real se registra aparte); al "cerrar" se exige fecha de entrega real.
- *  - No se cierra un proyecto, ni pasa de Georeferencia a Dibujo, con trámites
+ *  - No se cierra un proyecto, ni pasa de Trámite a Entrega, con trámites
  *    en curso o subproyectos sin cerrar; no se cierra un subproyecto con
- *    trámites en curso propios. Los triggers de 0008_.../0013_... lo
+ *    trámites en curso propios. Los triggers de 0008_.../0013_.../0017_... lo
  *    garantizan en la base; acá se valida antes para dar un mensaje claro.
  *  - Cada retroceso de un subproyecto (ej. Minutas → Carga APT) suma una
  *    corrección; lo cuenta un trigger de 0013_...
@@ -20,13 +20,13 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { emptyToUndefined, vaciosANull } from "@/lib/form";
+import { crearTramitesConVisados, seleccionTramitesSchema } from "@/services/tramites.service";
 import { errorUbicacion, REGIONES } from "@/lib/costa-rica";
 import {
   ESTADO_FLOW,
   SUBPROYECTO_ESTADOS_SECUNDARIOS,
   SUBPROYECTO_ESTADOS_TERMINADOS,
   TRAMITE_ESTADOS_EN_CURSO,
-  TRAMITE_TIPOS,
   motivoBloqueo,
   transicionesSubproyecto,
   transicionesValidas,
@@ -61,6 +61,10 @@ export type ProyectoDetalle = ProyectoListItem & {
   monto_cobrar: number | null;
   responsable: { id: string; full_name: string } | null;
   created_at: string;
+  /** Entero del banco (pago de derechos del trámite); quién y cuándo lo sella un trigger (0019_...). */
+  entero_pagado: boolean;
+  entero_pagado_at: string | null;
+  entero_pagado_por: { full_name: string } | null;
 };
 
 export type ProyectoFilters = {
@@ -75,7 +79,7 @@ export type ProyectoFilters = {
 const LIST_SELECT =
   "id, codigo, nombre, estado, zona, tipo_servicio, fecha_estimada_entrega, cliente:clientes!proyectos_cliente_id_fkey(id, nombre)";
 
-const DETALLE_SELECT = `${LIST_SELECT}, descripcion, provincia, canton, distrito, fecha_inicio, fecha_entrega_real, monto_cobrar, created_at, responsable:profiles!proyectos_responsable_id_fkey(id, full_name)`;
+const DETALLE_SELECT = `${LIST_SELECT}, descripcion, provincia, canton, distrito, fecha_inicio, fecha_entrega_real, monto_cobrar, created_at, responsable:profiles!proyectos_responsable_id_fkey(id, full_name), entero_pagado, entero_pagado_at, entero_pagado_por:profiles!proyectos_entero_pagado_por_fkey(full_name)`;
 
 const optionalText = z.preprocess(emptyToUndefined, z.string().trim().max(200).optional());
 const optionalDate = z.preprocess(
@@ -219,6 +223,7 @@ export const cambiarEstadoSchema = z.object({
     "calculo",
     "georeferencia",
     "dibujo",
+    "tramite",
     "entrega",
     "cerrado",
     "cancelado",
@@ -249,9 +254,9 @@ export async function cambiarEstado(
     if (!fecha) throw new Error("Para cerrar el proyecto registrá la fecha de entrega real.");
     patch.fecha_entrega_real = fecha;
   }
-  if (estado === "cerrado" || (actual.estado === "georeferencia" && estado === "dibujo")) {
+  if (estado === "cerrado" || (actual.estado === "tramite" && estado === "entrega")) {
     const motivo = motivoBloqueo({
-      accion: estado === "cerrado" ? "cerrar" : "pasar a Dibujo",
+      accion: estado === "cerrado" ? "cerrar" : "pasar a Entrega",
       ...(await getPendientesCierre(supabase, { proyectoId: id })),
     });
     if (motivo) throw new Error(motivo);
@@ -333,18 +338,14 @@ export const subproyectoSchema = z
     proyecto_id: z.guid(),
     nombre: z.string().trim().min(2, "Requerido").max(200),
     descripcion: z.preprocess(emptyToUndefined, z.string().trim().max(1000).optional()),
-    // Si se marca, el trámite se crea junto con el subproyecto, en estado pendiente.
+    // Si se marca, los trámites elegidos (y sus visados) se crean junto con el
+    // subproyecto, en estado pendiente.
     necesita_tramite: checkbox,
-    entidad: z.preprocess(emptyToUndefined, z.string().trim().max(200).optional()),
-    tipo_tramite: z.preprocess(emptyToUndefined, z.enum(TRAMITE_TIPOS).optional()),
+    tramites: seleccionTramitesSchema,
   })
   .superRefine((v, ctx) => {
-    if (!v.necesita_tramite) return;
-    if (!v.entidad || v.entidad.length < 2) {
-      ctx.addIssue({ code: "custom", path: ["entidad"], message: "Requerido" });
-    }
-    if (!v.tipo_tramite) {
-      ctx.addIssue({ code: "custom", path: ["tipo_tramite"], message: "Seleccioná un tipo" });
+    if (v.necesita_tramite && v.tramites.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["tramites"], message: "Elegí al menos un trámite." });
     }
   });
 
@@ -363,8 +364,7 @@ export async function listSubproyectos(proyectoId: string): Promise<Subproyecto[
 export async function createSubproyecto(
   input: z.infer<typeof subproyectoSchema>
 ): Promise<void> {
-  const { necesita_tramite, entidad, tipo_tramite, ...subproyecto } =
-    subproyectoSchema.parse(input);
+  const { necesita_tramite, tramites, ...subproyecto } = subproyectoSchema.parse(input);
   const supabase = await createClient();
   const { data: creado, error } = await supabase
     .from("subproyectos")
@@ -374,17 +374,16 @@ export async function createSubproyecto(
   if (error) throw new Error("No se pudo crear el subproyecto.");
   if (!necesita_tramite) return;
 
-  const { error: tramiteError } = await supabase.from("tramites_gubernamentales").insert({
-    proyecto_id: subproyecto.proyecto_id,
-    subproyecto_id: creado.id,
-    entidad: entidad!,
-    tipo_tramite: tipo_tramite!,
-    estado: "pendiente",
-  });
-  if (tramiteError) {
-    // Se deshace el subproyecto: quedaría creado sin el trámite que se pidió.
+  try {
+    await crearTramitesConVisados({
+      proyectoId: subproyecto.proyecto_id,
+      subproyectoId: creado.id,
+      seleccion: tramites,
+    });
+  } catch {
+    // Se deshace el subproyecto: quedaría creado sin los trámites que se pidieron.
     await supabase.from("subproyectos").delete().eq("id", creado.id);
-    throw new Error("No se pudo crear el trámite del subproyecto. No se guardó nada.");
+    throw new Error("No se pudieron crear los trámites del subproyecto. No se guardó nada.");
   }
 }
 
@@ -404,7 +403,7 @@ export async function listSubproyectoOptions(): Promise<
 
 export const cambiarEstadoSubproyectoSchema = z.object({
   id: z.guid(),
-  estado: z.enum(["tramite", "carga_apt", "minutas", "preparacion", "cerrado", "cancelado"]),
+  estado: z.enum(["pendiente", "enviado_apt", "publico_defectuoso", "publico_inscrito", "cancelado"]),
 });
 
 export async function cambiarEstadoSubproyecto(
@@ -424,8 +423,12 @@ export async function cambiarEstadoSubproyecto(
     throw new Error(`Transición no permitida: ${actual.estado} → ${estado}.`);
   }
 
-  if (estado === "cerrado") {
-    const motivo = motivoBloqueo(await getPendientesCierre(supabase, { subproyectoId: id }));
+  // Público e Inscrito es el final del subproyecto: exige sus trámites resueltos.
+  if (estado === "publico_inscrito") {
+    const motivo = motivoBloqueo({
+      accion: "pasar a Público e Inscrito",
+      ...(await getPendientesCierre(supabase, { subproyectoId: id })),
+    });
     if (motivo) throw new Error(motivo);
   }
 
@@ -456,6 +459,23 @@ export async function actualizarEstadosSecundarios({
     .update({ estados_secundarios })
     .eq("id", id);
   if (error) throw new Error("No se pudieron actualizar los estados de segundo plano.");
+}
+
+export const enteroPagadoSchema = z.object({ id: z.guid(), entero_pagado: checkbox });
+
+/** Marca o desmarca el entero del banco. La fecha y el usuario los pone la base. */
+export async function marcarEnteroPagado({
+  id,
+  entero_pagado,
+}: z.infer<typeof enteroPagadoSchema>): Promise<void> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("proyectos")
+    .update({ entero_pagado })
+    .eq("id", id)
+    .select("id");
+  if (error) throw new Error("No se pudo guardar el estado del entero.");
+  if (!data?.length) throw new Error("No tenés permiso para cambiar este proyecto.");
 }
 
 export async function deleteSubproyecto(id: string): Promise<void> {

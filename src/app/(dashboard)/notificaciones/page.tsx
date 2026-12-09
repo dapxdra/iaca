@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BellOff, FileStack, FolderKanban, Layers } from "lucide-react";
-import { alertasContent, dashboardPages } from "@/config/site";
+import { alertasContent, dashboardPages, ayudaContent } from "@/config/site";
+import { Ayuda } from "@/components/ui/ayuda";
 import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import {
@@ -73,11 +74,18 @@ export default async function NotificacionesPage({
         className="animate-rise overflow-hidden rounded-lg border border-border bg-surface-raised shadow-sm"
       >
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-sunken px-5 py-3">
-          <h2 className="text-body font-semibold text-foreground">
-            {soloNoLeidas ? "No leídas" : "Todas"}
-            <span className="ml-1.5 tabular-nums text-muted-foreground">
-              ({notificaciones.length})
+          <h2 className="flex items-center gap-2 text-body font-semibold text-foreground">
+            <span>
+              {soloNoLeidas ? "No leídas" : "Todas"}
+              <span className="ml-1.5 tabular-nums text-muted-foreground">
+                ({notificaciones.length})
+              </span>
             </span>
+            <Ayuda
+              texto={ayudaContent.notificaciones.bandeja}
+              titulo="Bandeja de avisos"
+              dataCy="notificaciones-lista"
+            />
           </h2>
           <div
             className="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface-raised p-0.5"
@@ -178,7 +186,7 @@ export default async function NotificacionesPage({
       {config && (
         <Section
           title={alertasContent.configTitulo}
-          dataCy="alertas-config"
+          ayuda={ayudaContent.notificaciones.config} dataCy="alertas-config"
           action={
             <ActionButton
               action={ejecutarRevisionAction}

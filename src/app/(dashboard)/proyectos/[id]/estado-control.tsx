@@ -3,13 +3,14 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
+import { Ayuda } from "@/components/ui/ayuda";
 import { useToast } from "@/components/ui/toast";
 import { idleFormState, type FormState } from "@/lib/form";
 import { PROYECTO_LABEL, SUBPROYECTO_LABEL } from "@/components/ui/badge";
 import {
   ESTADO_FLOW,
-  SUBPROYECTO_FLOW,
   esCorreccion,
+  esCorreccionSubproyecto,
   transicionesSubproyecto,
   transicionesValidas,
   type ProyectoEstado,
@@ -20,13 +21,22 @@ type Flujo =
   | { flujo: "proyecto"; estadoActual: ProyectoEstado }
   | { flujo: "subproyecto"; estadoActual: SubproyectoEstado };
 
-function opcionesDe(f: Flujo): { estados: string[]; flow: readonly string[]; label: Record<string, string> } {
+function opcionesDe(f: Flujo): {
+  estados: string[];
+  label: Record<string, string>;
+  /** Si pasar a `hacia` cuenta como corrección (se marca en la opción). */
+  corrige: (hacia: string) => boolean;
+} {
   return f.flujo === "proyecto"
-    ? { estados: transicionesValidas(f.estadoActual), flow: ESTADO_FLOW, label: PROYECTO_LABEL }
+    ? {
+        estados: transicionesValidas(f.estadoActual),
+        label: PROYECTO_LABEL,
+        corrige: (hacia) => esCorreccion(ESTADO_FLOW, f.estadoActual, hacia),
+      }
     : {
         estados: transicionesSubproyecto(f.estadoActual),
-        flow: SUBPROYECTO_FLOW,
         label: SUBPROYECTO_LABEL,
+        corrige: (hacia) => esCorreccionSubproyecto(f.estadoActual, hacia as SubproyectoEstado),
       };
 }
 
@@ -35,7 +45,7 @@ function opcionesDe(f: Flujo): { estados: string[]; flow: readonly string[]; lab
  * transiciones válidas desde el estado actual (la lógica vive en
  * `lib/proyecto-flujo.ts` y se re-valida en el servidor); los retrocesos se
  * marcan como corrección. `bloqueos` trae, por estado destino, el motivo por
- * el que no se puede elegir (ej. cerrar, o salir de Georeferencia): esa
+ * el que no se puede elegir (ej. cerrar, o pasar de Trámite a Entrega): esa
  * opción aparece deshabilitada y se muestra el motivo. Con
  * `pideFechaEntrega`, al elegir "cerrado" pide la fecha de entrega real.
  */
@@ -45,6 +55,7 @@ export function EstadoControl({
   pideFechaEntrega = false,
   bloqueos = {},
   compact = false,
+  ayuda,
   dataCy = "estado",
   ...flujo
 }: Flujo & {
@@ -54,6 +65,8 @@ export function EstadoControl({
   bloqueos?: Partial<Record<string, string | null>>;
   /** Versión de una línea, sin etiqueta visible, para filas de una lista. */
   compact?: boolean;
+  /** Texto del "(?)" junto a la etiqueta (solo en la versión no compacta). */
+  ayuda?: string;
   dataCy?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, idleFormState);
@@ -62,7 +75,7 @@ export function EstadoControl({
   const handled = useRef<FormState | null>(null);
   const selectId = useId();
   const fechaId = useId();
-  const { estados: opciones, flow, label } = opcionesDe(flujo);
+  const { estados: opciones, label, corrige } = opcionesDe(flujo);
   const motivos = [
     ...new Set(opciones.map((e) => bloqueos[e]).filter((m): m is string => Boolean(m))),
   ];
@@ -82,7 +95,8 @@ export function EstadoControl({
   if (opciones.length === 0) {
     return compact ? null : (
       <p className="text-small text-muted-foreground">
-        El proyecto está cerrado. No hay más cambios de estado.
+        {flujo.flujo === "proyecto" ? "El proyecto" : "El subproyecto"} está en su estado final. No
+        hay más cambios de estado.
       </p>
     );
   }
@@ -96,12 +110,15 @@ export function EstadoControl({
       >
         <input type="hidden" name="id" value={id} />
         <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor={selectId}
-            className={compact ? "sr-only" : "text-small font-medium text-foreground"}
-          >
-            Cambiar estado a
-          </label>
+          <div className={compact ? "contents" : "flex items-center gap-1.5"}>
+            <label
+              htmlFor={selectId}
+              className={compact ? "sr-only" : "text-small font-medium text-foreground"}
+            >
+              Cambiar estado a
+            </label>
+            {ayuda && !compact && <Ayuda texto={ayuda} titulo="Cambiar estado" dataCy={dataCy} />}
+          </div>
           <Select
             id={selectId}
             name="estado"
@@ -117,7 +134,7 @@ export function EstadoControl({
             {opciones.map((e) => (
               <option key={e} value={e} disabled={Boolean(bloqueos[e])}>
                 {label[e]}
-                {esCorreccion(flow, flujo.estadoActual, e) ? " (corrección)" : ""}
+                {corrige(e) ? " (corrección)" : ""}
               </option>
             ))}
           </Select>

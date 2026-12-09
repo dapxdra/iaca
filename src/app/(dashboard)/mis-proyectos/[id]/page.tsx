@@ -12,6 +12,7 @@ import {
   EstadoTramiteBadge,
   PROYECTO_LABEL,
 } from "@/components/ui/badge";
+import { ayudaContent } from "@/config/site";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,7 @@ export default async function MiProyectoDetallePage({
         </p>
       </div>
 
-      <Section title="Avance del proyecto" dataCy="mi-proyecto-flujo">
+      <Section title="Avance del proyecto" ayuda={ayudaContent.portal.avance} dataCy="mi-proyecto-flujo">
         <ol className="flex flex-wrap items-center gap-x-1 gap-y-3">
           {ESTADO_FLOW.map((e, i) => {
             const done = !cancelado && (cerrado || i < estadoIdx);
@@ -104,7 +105,7 @@ export default async function MiProyectoDetallePage({
         )}
       </Section>
 
-      <Section title="Información" dataCy="mi-proyecto-info">
+      <Section title="Información" ayuda={ayudaContent.portal.informacion} dataCy="mi-proyecto-info">
         <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <DataItem label="Tipo de servicio">
             {proyecto.tipo_servicio ?? "—"}
@@ -134,7 +135,7 @@ export default async function MiProyectoDetallePage({
         )}
       </Section>
 
-      <Section title="Trámites" dataCy="mi-proyecto-tramites">
+      <Section title="Trámites" ayuda={ayudaContent.portal.tramites} dataCy="mi-proyecto-tramites">
         {tramites.length === 0 ? (
           <p className="text-body text-muted-foreground">
             Todavía no hay trámites registrados para este proyecto.

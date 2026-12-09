@@ -1,11 +1,16 @@
-/** Tarjeta de contenido con cabecera y acción opcional. */
+import { Ayuda } from "@/components/ui/ayuda";
+
+/** Tarjeta de contenido con cabecera, ayuda "(?)" y acción opcionales. */
 export function Section({
   title,
+  ayuda,
   action,
   children,
   dataCy,
 }: {
   title: string;
+  /** Qué muestra esta sección y para qué sirve (textos en `ayudaContent`). */
+  ayuda?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
   dataCy?: string;
@@ -16,7 +21,10 @@ export function Section({
       className="animate-rise overflow-hidden rounded-lg border border-border bg-surface-raised shadow-sm"
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-sunken px-5 py-3">
-        <h2 className="text-body font-semibold tracking-tight text-foreground">{title}</h2>
+        <h2 className="flex items-center gap-2 text-body font-semibold tracking-tight text-foreground">
+          {title}
+          {ayuda && <Ayuda texto={ayuda} titulo={title} dataCy={dataCy} />}
+        </h2>
         {action}
       </header>
       <div className="p-5">{children}</div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarCheck, CheckCircle2, FolderKanban, Layers } from "lucide-react";
-import { dashboardPages } from "@/config/site";
+import { dashboardPages, ayudaContent } from "@/config/site";
 import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import {
@@ -61,15 +61,15 @@ export default async function KpiPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="Proyectos por zona" dataCy="kpi-zona">
+        <Section title="Proyectos por zona" ayuda={ayudaContent.kpi.porZona} dataCy="kpi-zona">
           <ProyectosPorZonaChart zonas={zonas} />
         </Section>
-        <Section title="Ciclo promedio por zona (días)" dataCy="kpi-ciclo">
+        <Section title="Ciclo promedio por zona (días)" ayuda={ayudaContent.kpi.ciclo} dataCy="kpi-ciclo">
           <CicloPorZonaChart zonas={zonas} />
         </Section>
       </div>
 
-      <Section title="Detalle por zona" dataCy="kpi-tabla-zona">
+      <Section title="Detalle por zona" ayuda={ayudaContent.kpi.detalleZona} dataCy="kpi-tabla-zona">
         <TableWrap>
           <thead>
             <tr>
@@ -101,10 +101,10 @@ export default async function KpiPage() {
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="Proyectos por tipo de servicio" dataCy="kpi-servicio">
+        <Section title="Proyectos por tipo de servicio" ayuda={ayudaContent.kpi.porServicio} dataCy="kpi-servicio">
           <ProyectosPorServicioChart tipos={tiposServicio} />
         </Section>
-        <Section title="Detalle por tipo de servicio" dataCy="kpi-tabla-servicio">
+        <Section title="Detalle por tipo de servicio" ayuda={ayudaContent.kpi.detalleServicio} dataCy="kpi-tabla-servicio">
           <TableWrap>
             <thead>
               <tr>
@@ -143,7 +143,7 @@ export default async function KpiPage() {
         </Section>
       </div>
 
-      <Section title="Detalle por proyecto" dataCy="kpi-tabla-proyecto">
+      <Section title="Detalle por proyecto" ayuda={ayudaContent.kpi.detalleProyecto} dataCy="kpi-tabla-proyecto">
         <TableWrap>
           <thead>
             <tr>

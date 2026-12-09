@@ -53,11 +53,12 @@ const UMBRAL_TRAMITE_DEFAULT = 30;
 /** Duración esperada (días) de cada estado con alerta propia. */
 export type DuracionesEstado = Record<AlertaEstadoClave, number>;
 
-/** Valores de 0014_..., por si una fila no se puede leer. */
+/** Valores de 0014_.../0019_..., por si una fila no se puede leer. */
 const DURACION_ESTADO_DEFAULT: DuracionesEstado = {
-  preparacion: 7,
+  sub_pendiente: 7,
+  sub_enviado_apt: 10,
+  sub_publico_defectuoso: 10,
   visado: 15,
-  apt_minutas: 10,
   mantenimiento: 15,
   dibujo: 7,
 };
@@ -129,10 +130,13 @@ export const alertasConfigSchema = z.object({
   umbral_sellado_cfia: dias(365),
   umbral_calificacion_rn: dias(365),
   umbral_publico_defectuoso: dias(365),
+  umbral_enviado: dias(365),
+  umbral_rechazado: dias(365),
   // Un campo por estado con duración esperada; los nombres salen de `duracionCampo`.
-  duracion_preparacion: dias(365),
+  duracion_sub_pendiente: dias(365),
+  duracion_sub_enviado_apt: dias(365),
+  duracion_sub_publico_defectuoso: dias(365),
   duracion_visado: dias(365),
-  duracion_apt_minutas: dias(365),
   duracion_mantenimiento: dias(365),
   duracion_dibujo: dias(365),
 }) satisfies z.ZodType<

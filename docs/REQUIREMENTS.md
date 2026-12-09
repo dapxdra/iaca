@@ -107,21 +107,28 @@ El sistema se rige por el sistema de referencia geodésico oficial de Costa Rica
 El ciclo de vida de todo proyecto sigue estos estados, en orden:
 
 ```
-Contacto → Cotización/Agenda → Cálculo → Georeferencia → Dibujo → Entrega
+Contacto → Cotización/Agenda → Cálculo → Georeferencia → Dibujo → Trámite → Entrega
 ```
 
 - **Contacto**: se registra el cliente y los datos iniciales de la solicitud.
 - **Cotización/Agenda**: se cotiza y se agenda el levantamiento.
 - **Cálculo**: la oficina procesa los datos topográficos.
-- **Georeferencia**: compuerta que espera a los subproyectos y trámites. El proyecto no pasa a Dibujo mientras tenga subproyectos sin cerrar o trámites en curso.
-- **Dibujo**: se elabora el plano/entregable (posible archivo DWG).
+- **Georeferencia**: se georeferencia el levantamiento.
+- **Dibujo**: se elabora el plano/entregable (posible archivo DWG). Desde esta etapa el proyecto muestra la casilla **"Entero del banco pagado"** (el comprobante del pago de derechos del trámite), con quién la marcó y cuándo. Es informativa: no bloquea el paso a Trámite.
+- **Trámite**: se tramita ante las entidades, con sus visados. Es una compuerta: el proyecto no pasa a Entrega mientras tenga subproyectos sin cerrar o trámites en curso.
 - **Entrega**: se entrega al cliente y luego se cierra.
 
-**Subproyectos** — flujo propio: `Trámite → Carga APT → Minutas → Preparación`, y luego se cierran. Tienen además estados de segundo plano simultáneos, que no cambian el principal: **Mantenimiento**, **Apelación** y **Visado**.
+**Subproyectos** — flujo propio: `Pendiente → Enviado APT → Público e Inscrito`. Desde Enviado APT también puede caer en **Público y Defectuoso**: se corrige y se reingresa a Enviado APT (o vuelve a Pendiente). **Público e Inscrito** es el final (exige sus trámites resueltos); se puede **Cancelar** desde cualquier punto y reabrir a Pendiente. Tienen además estados de segundo plano simultáneos, que no cambian el principal: **Mantenimiento**, **Apelación** y **Visado**.
 
-**Trámites** — su tipo es **Plano catastrado**, **Consultoría** o **Alineamiento**. Sus estados siguen las etapas CFIA/Registro Nacional (sección 4.5).
+**Trámites** — su tipo es **Plano catastrado**, **Consultoría** o **Alineamiento**, o un visado: **municipal**, **INVU**, **MOPT**, **AyA/ASADA** u **otro**. Los principales siguen las etapas CFIA/Registro Nacional (sección 4.5). Los visados tienen sus propios estados: **Pendiente → Enviado → Aprobado** o **Rechazado**; Rechazado sigue en curso (se corrige y se reenvía), así que avisa y bloquea igual que Público y Defectuoso.
 
-**Correcciones**: tanto el proyecto como el subproyecto pueden volver a cualquier estado anterior (por ejemplo, de Minutas a Carga APT). En el subproyecto, cada retroceso queda contado como corrección.
+**Sub-trámites** — un trámite puede necesitar otros para completarse (típicamente visados). El sub-trámite queda enlazado a su trámite padre (un solo nivel, mismo proyecto y subproyecto) y se muestra debajo de él. El padre no se bloquea mientras sus visados están en curso: se muestra un aviso ("Esperando: Visado municipal"), porque el orden real de los visados varía por caso. Cada sub-trámite cuenta como un trámite más para las alertas y para la compuerta de Trámite.
+
+**Selección de trámites** — al crear un subproyecto con "Necesita trámite", o con "Agregar trámites" en el proyecto o en un subproyecto, se marcan uno o varios trámites y, debajo de cada uno, sus visados. Se proponen solos: el trámite según el tipo de servicio del proyecto (por palabra; sin coincidencia, Plano catastrado), sus visados habituales y la entidad de cada uno (el visado municipal usa el cantón del proyecto). Todo se puede cambiar antes de guardar.
+
+**Correcciones**: el proyecto puede volver a cualquier estado anterior. En el subproyecto cuenta como corrección caer en Público y Defectuoso o volver a Pendiente; reingresar de Defectuoso a Enviado APT no suma otra.
+
+**Ayuda en pantalla**: cada pantalla, sección y función principal lleva un botón **(?)** que explica qué hace y para qué sirve. Los textos viven en `src/config/site.ts` (`ayudaContent` y `dashboardPages[...].ayuda`).
 
 Cada cambio de estado debe quedar registrado con fecha y usuario responsable, para poder calcular los KPI de tiempo de ciclo por etapa.
 
@@ -167,9 +174,10 @@ El sistema debe dejar claro en la interfaz cuál es cuál, y nunca mezclar ambos
 
   | Estado | Duración |
   |---|---|
-  | Preparación (subproyecto) | 1 semana |
+  | Pendiente (subproyecto) | 1 semana |
+  | Enviado APT (subproyecto) | 10 días |
+  | Público y Defectuoso (subproyecto) | 10 días |
   | Visado (segundo plano) | 15 días |
-  | Carga APT y Minutas (subproyecto, cada uno) | 10 días |
   | Mantenimiento (segundo plano) | 15 días |
   | Dibujo (proyecto) | 1 semana |
 - (Fase futura) recordatorios de fechas estimadas de entrega próximas a vencer.

@@ -2,26 +2,51 @@
 
 import { useState } from "react";
 import { Pencil, Plus } from "lucide-react";
+import { ayudaContent } from "@/config/site";
 import { FormDialog } from "@/components/ui/dialog";
 import { ActionForm } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { createTramiteAction, updateTramiteAction } from "./actions";
-import type { Tramite } from "@/services/tramites.service";
+import type { Tramite, TramitePadreOption } from "@/services/tramites.service";
 import { TRAMITE_LABEL } from "@/components/ui/badge";
-import { TRAMITE_ESTADOS, TRAMITE_TIPOS, TRAMITE_TIPO_LABEL } from "@/lib/proyecto-flujo";
+import {
+  TRAMITE_TIPOS,
+  TRAMITE_TIPO_LABEL,
+  esVisado,
+  estadosDeTramite,
+  type TramiteTipo,
+} from "@/lib/proyecto-flujo";
 
 export function TramiteDialog({
   proyectos,
   subproyectos,
+  padres,
   tramite,
+  tieneSubtramites = false,
 }: {
   proyectos: { id: string; codigo: string; nombre: string }[];
   subproyectos: { id: string; proyecto_id: string; nombre: string }[];
+  padres: TramitePadreOption[];
   tramite?: Tramite;
+  /** Si ya tiene sub-trámites no puede ser sub-trámite de otro (un solo nivel). */
+  tieneSubtramites?: boolean;
 }) {
   const isEdit = Boolean(tramite);
   const [proyectoId, setProyectoId] = useState(tramite?.proyecto_id ?? "");
+  const [subproyectoId, setSubproyectoId] = useState(tramite?.subproyecto_id ?? "");
+  const [tipo, setTipo] = useState<TramiteTipo | "">(tramite?.tipo_tramite ?? "");
+  // Un visado tiene sus propios estados (Pendiente, Enviado, Aprobado, Rechazado).
+  const estados = estadosDeTramite(tipo || "plano_catastrado");
+  const estadoInicial =
+    tramite && estados.includes(tramite.estado) ? tramite.estado : "pendiente";
   const opcionesSub = subproyectos.filter((s) => s.proyecto_id === proyectoId);
+  // Un sub-trámite es del mismo proyecto y subproyecto que su padre (0017_...).
+  const opcionesPadre = padres.filter(
+    (t) =>
+      t.id !== tramite?.id &&
+      t.proyecto_id === proyectoId &&
+      (t.subproyecto_id ?? "") === subproyectoId
+  );
 
   return (
     <FormDialog
@@ -60,7 +85,10 @@ export function TramiteDialog({
                   name="proyecto_id"
                   required
                   value={proyectoId}
-                  onChange={(e) => setProyectoId(e.target.value)}
+                  onChange={(e) => {
+                    setProyectoId(e.target.value);
+                    setSubproyectoId("");
+                  }}
                   data-cy="tramite-proyecto"
                 >
                   <option value="" disabled>
@@ -80,21 +108,47 @@ export function TramiteDialog({
                   htmlFor="t-subproyecto"
                   error={errors.subproyecto_id}
                 >
-                  {/* `key`: al cambiar de proyecto el select se reinicia, así no
-                      queda elegido un subproyecto de otro proyecto. */}
                   <Select
-                    key={proyectoId}
                     id="t-subproyecto"
                     name="subproyecto_id"
-                    defaultValue={
-                      tramite?.proyecto_id === proyectoId ? (tramite?.subproyecto_id ?? "") : ""
-                    }
+                    value={subproyectoId}
+                    onChange={(e) => setSubproyectoId(e.target.value)}
                     data-cy="tramite-subproyecto"
                   >
                     <option value="">Todo el proyecto</option>
                     {opcionesSub.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.nombre}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
+
+              {!tieneSubtramites && opcionesPadre.length > 0 && (
+                <Field
+                  label="Necesario para"
+                  htmlFor="t-padre"
+                  ayuda={ayudaContent.formularios.necesarioPara}
+                  error={errors.tramite_padre_id}
+                >
+                  {/* `key`: al cambiar de proyecto o subproyecto se reinicia,
+                      así no queda elegido un trámite de otro. */}
+                  <Select
+                    key={`${proyectoId}|${subproyectoId}`}
+                    id="t-padre"
+                    name="tramite_padre_id"
+                    defaultValue={
+                      opcionesPadre.some((t) => t.id === tramite?.tramite_padre_id)
+                        ? tramite!.tramite_padre_id!
+                        : ""
+                    }
+                    data-cy="tramite-padre"
+                  >
+                    <option value="">Ninguno (trámite principal)</option>
+                    {opcionesPadre.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {TRAMITE_TIPO_LABEL[t.tipo_tramite]} · {t.entidad}
                       </option>
                     ))}
                   </Select>
@@ -115,7 +169,8 @@ export function TramiteDialog({
                   <Select
                     id="t-tipo"
                     name="tipo_tramite"
-                    defaultValue={tramite?.tipo_tramite ?? ""}
+                    value={tipo}
+                    onChange={(e) => setTipo(e.target.value as TramiteTipo)}
                     required
                     data-cy="tramite-tipo"
                   >
@@ -143,13 +198,23 @@ export function TramiteDialog({
                     defaultValue={tramite?.numero_expediente ?? ""}
                   />
                 </Field>
-                <Field label="Estado" htmlFor="t-estado" required error={errors.estado}>
+                <Field
+                  label="Estado"
+                  htmlFor="t-estado"
+                  ayuda={ayudaContent.formularios.estadoTramite}
+                  required
+                  error={errors.estado}
+                >
+                  {/* `key`: al pasar de trámite principal a visado (o al revés)
+                      cambian los estados posibles y se reinicia la elección. */}
                   <Select
+                    key={tipo && esVisado(tipo) ? "visado" : "principal"}
                     id="t-estado"
                     name="estado"
-                    defaultValue={tramite?.estado ?? "pendiente"}
+                    defaultValue={estadoInicial}
+                    data-cy="tramite-estado"
                   >
-                    {TRAMITE_ESTADOS.map((e) => (
+                    {estados.map((e) => (
                       <option key={e} value={e}>
                         {TRAMITE_LABEL[e]}
                       </option>

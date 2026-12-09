@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Plus } from "lucide-react";
+import { ayudaContent } from "@/config/site";
 import { FormDialog } from "@/components/ui/dialog";
 import { ActionForm } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -154,6 +155,7 @@ function PortalField({ acceso }: { acceso?: AccesoPortal }) {
     <Field
       label="Acceso al portal"
       htmlFor="portal"
+      ayuda={ayudaContent.formularios.accesoPortal}
       hint={PORTAL_ESTADO[acceso]}
     >
       <Select id="portal" name="portal" defaultValue="" data-cy="cliente-portal">
