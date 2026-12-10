@@ -193,7 +193,7 @@ export const dashboardPages: Record<string, DashboardPageContent> = {
     description:
       "Registro diario de actividades de los trabajadores de campo, con carga de fotos.",
     ayuda:
-      "Lo que se hizo cada día en campo: actividad, puntos levantados, fotos y archivos. Funciona sin señal: la entrada se guarda en el teléfono y se envía sola cuando vuelve la conexión.",
+      "Lo que se hizo cada día en campo: actividad, puntos levantados, fotos y archivos. Cada entrada puede indicar a qué evento o indicación del proyecto responde. Se puede filtrar por proyecto, evento, trabajador y fechas, y ver en lista o agrupada por proyecto. Funciona sin señal: la entrada se guarda en el teléfono y se envía sola cuando vuelve la conexión.",
     docsRef: "docs/REQUIREMENTS.md sección 4.3",
   },
   tramites: {

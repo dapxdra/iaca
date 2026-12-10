@@ -90,11 +90,20 @@ async function ensureEntrada(
   profile: SessionProfile
 ): Promise<{ entrada: EntradaRow; created: boolean }> {
   const supabase = await createClient();
-  const { data: inserted, error } = await supabase
-    .from("bitacora_campo")
-    .insert({ ...input.entrada, id: input.id, trabajador_id: profile.userId })
-    .select("proyecto_id, subproyecto_id")
-    .single();
+  const insert = (entrada: BitacoraSyncInput["entrada"]) =>
+    supabase
+      .from("bitacora_campo")
+      .insert({ ...entrada, id: input.id, trabajador_id: profile.userId })
+      .select("proyecto_id, subproyecto_id")
+      .single();
+
+  let { data: inserted, error } = await insert(input.entrada);
+  // 23503 = FK: el evento elegido ya no existe (se borró mientras la entrada
+  // esperaba en la cola) o no es de ese proyecto. Lo que se hizo en campo
+  // importa más que el vínculo: se guarda sin él en vez de reintentar para siempre.
+  if (error?.code === "23503" && input.entrada.evento_id) {
+    ({ data: inserted, error } = await insert({ ...input.entrada, evento_id: undefined }));
+  }
 
   if (inserted) return { entrada: inserted, created: true };
   // 23505 = el id ya existe: es un reintento de un envío que sí llegó.

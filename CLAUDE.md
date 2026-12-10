@@ -114,6 +114,13 @@ reintentos. Una sola pestaña sincroniza a la vez (Web Locks).
 - No llamar `router.refresh()` sin confirmar que hubo red: si el refresco falla, Next cae a
   una navegación completa y muestra la página de error del navegador.
 
+**Evento / indicación** (0022_...) — `bitacora_campo.evento_id` es opcional, con FK
+compuesta `(evento_id, proyecto_id)`: la base rechaza un evento de otro proyecto, y borrar
+el evento solo quita el vínculo. Si al sincronizar la FK falla (el evento se borró mientras la
+entrada esperaba en la cola), `ensureEntrada` la guarda sin evento en vez de reintentar para
+siempre. Por eso `campo` puede **leer** `proyecto_eventos` (escribir sigue siendo solo staff),
+y los eventos se guardan resumidos en IndexedDB para `/campo`, igual que los proyectos.
+
 **Abrir sin señal** — `/campo` ([src/app/campo/](./src/app/campo/)) es una captura de
 bitácora **estática** que el service worker ([public/sw.js](./public/sw.js), escrito a mano)
 guarda en caché. Cualquier navegación que falle o tarde más de 10 s redirige ahí.

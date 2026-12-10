@@ -2,14 +2,20 @@
 
 import { Plus } from "lucide-react";
 import { FormDialog } from "@/components/ui/dialog";
-import { BitacoraForm, type ProyectoOption } from "@/components/offline/bitacora-form";
+import {
+  BitacoraForm,
+  type EventoOption,
+  type ProyectoOption,
+} from "@/components/offline/bitacora-form";
 import { useOutbox } from "@/components/offline/outbox-provider";
 
 export function BitacoraDialog({
   proyectos,
+  eventos,
   proyectoIdFijo,
 }: {
   proyectos: ProyectoOption[];
+  eventos: EventoOption[];
   proyectoIdFijo?: string;
 }) {
   // El layout monta el provider para todo rol con bitácora; sin él no hay a
@@ -33,6 +39,7 @@ export function BitacoraDialog({
         <BitacoraForm
           ownerId={outbox.userId}
           proyectos={proyectos}
+          eventos={eventos}
           proyectoIdFijo={proyectoIdFijo}
           onDone={close}
         />

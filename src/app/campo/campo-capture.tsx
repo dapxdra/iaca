@@ -10,8 +10,10 @@ import { OutboxPanel } from "@/components/offline/outbox-panel";
 import { InstallPrompt } from "@/components/offline/install-prompt";
 import { OutboxProvider, useOutbox } from "@/components/offline/outbox-provider";
 import {
+  getOfflineEventos,
   getOfflineProyectos,
   getOfflineSession,
+  type OfflineEvento,
   type OfflineProyecto,
   type OfflineSession,
 } from "@/lib/bitacora-outbox";
@@ -21,7 +23,12 @@ import { BrandLogo } from "@/components/brand-logo";
 type State =
   | { status: "loading" }
   | { status: "no-session" }
-  | { status: "ready"; session: OfflineSession; proyectos: OfflineProyecto[] };
+  | {
+      status: "ready";
+      session: OfflineSession;
+      proyectos: OfflineProyecto[];
+      eventos: OfflineEvento[];
+    };
 
 // Enlaces con <a> y no con <Link>: Link precarga por fetch, que sin señal
 // falla; una navegación completa la atiende el service worker.
@@ -66,9 +73,11 @@ export function CampoCapture() {
 
   useEffect(() => {
     registerServiceWorker();
-    Promise.all([getOfflineSession(), getOfflineProyectos()])
-      .then(([session, proyectos]) =>
-        setState(session ? { status: "ready", session, proyectos } : { status: "no-session" })
+    Promise.all([getOfflineSession(), getOfflineProyectos(), getOfflineEventos()])
+      .then(([session, proyectos, eventos]) =>
+        setState(
+          session ? { status: "ready", session, proyectos, eventos } : { status: "no-session" }
+        )
       )
       .catch(() => setState({ status: "no-session" }));
   }, []);
@@ -126,6 +135,7 @@ export function CampoCapture() {
                   key={formKey}
                   ownerId={state.session.userId}
                   proyectos={state.proyectos}
+                  eventos={state.eventos}
                   onDone={() => setFormKey((k) => k + 1)}
                 />
               </div>

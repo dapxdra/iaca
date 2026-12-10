@@ -3,7 +3,8 @@
  * registra la oficina (una visita, una llamada con el cliente, una
  * instrucción para el equipo).
  *
- * Autorización: RLS (0012_...). Lectura y escritura solo admin/oficina; el
+ * Autorización: RLS (0012_.../0022_...). Escritura solo admin/oficina; la
+ * lectura también para campo, que las elige al registrar bitácora. El
  * cliente no las ve.
  */
 import { z } from "zod";
@@ -35,6 +36,33 @@ export async function listEventos(proyectoId: string): Promise<ProyectoEvento[]>
     .order("created_at", { ascending: false });
   if (error) throw new Error("No se pudieron cargar los eventos del proyecto.");
   return (data ?? []) as unknown as ProyectoEvento[];
+}
+
+export type EventoOption = { id: string; proyecto_id: string; fecha: string; descripcion: string };
+
+/** Largo del texto en el selector; el resto no hace falta para reconocerlo. */
+const OPCION_MAX = 90;
+
+/**
+ * Eventos de todos los proyectos para elegir al registrar o filtrar
+ * bitácora, el más reciente primero. Solo se envía un extracto: esta lista
+ * también queda guardada en el teléfono para capturar sin señal (`/campo`).
+ */
+export async function listEventoOptions(): Promise<EventoOption[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("proyecto_eventos")
+    .select("id, proyecto_id, fecha, descripcion")
+    .order("fecha", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) throw new Error("No se pudieron cargar los eventos.");
+  return (data ?? []).map((e) => {
+    const texto = e.descripcion.replace(/\s+/g, " ").trim();
+    return {
+      ...e,
+      descripcion: texto.length > OPCION_MAX ? `${texto.slice(0, OPCION_MAX - 1)}…` : texto,
+    };
+  });
 }
 
 export async function createEvento(

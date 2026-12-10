@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { ActionForm } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FileInput } from "@/components/ui/file-input";
-import { todayISO } from "@/lib/format";
+import { formatDate, todayISO } from "@/lib/format";
 import type { FormState } from "@/lib/form";
 import { enqueueBitacora } from "@/lib/bitacora-sync";
 import { MAX_CSV_POR_ENTRADA, MAX_CSV_MB, MAX_FOTOS_POR_ENTRADA } from "@/lib/uploads";
 
 export type ProyectoOption = { id: string; codigo: string; nombre: string };
+export type EventoOption = { id: string; proyecto_id: string; fecha: string; descripcion: string };
 
 /**
  * Formulario de una entrada de bitácora. Lo usan el diálogo del panel y la
@@ -24,16 +25,21 @@ export type ProyectoOption = { id: string; codigo: string; nombre: string };
 export function BitacoraForm({
   ownerId,
   proyectos,
+  eventos,
   proyectoIdFijo,
   onDone,
 }: {
   ownerId: string;
   proyectos: ProyectoOption[];
+  /** Eventos/indicaciones de todos los proyectos; se ofrecen los del elegido. */
+  eventos: EventoOption[];
   proyectoIdFijo?: string;
   onDone: () => void;
 }) {
   const router = useRouter();
   const [bitacoraId] = useState(() => crypto.randomUUID());
+  const [proyectoId, setProyectoId] = useState(proyectoIdFijo ?? "");
+  const eventosDelProyecto = eventos.filter((e) => e.proyecto_id === proyectoId);
 
   const action = useCallback(
     (_prev: FormState, formData: FormData): Promise<FormState> =>
@@ -64,13 +70,41 @@ export function BitacoraForm({
             <input type="hidden" name="proyecto_id" value={proyectoIdFijo} />
           ) : (
             <Field label="Proyecto" htmlFor="b-proyecto" required error={errors.proyecto_id}>
-              <Select id="b-proyecto" name="proyecto_id" required defaultValue="">
+              <Select
+                id="b-proyecto"
+                name="proyecto_id"
+                required
+                value={proyectoId}
+                onChange={(e) => setProyectoId(e.target.value)}
+                data-cy="bitacora-proyecto"
+              >
                 <option value="" disabled>
                   Seleccioná un proyecto…
                 </option>
                 {proyectos.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.codigo} · {p.nombre}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+
+          {/* La key lo vuelve a montar al cambiar de proyecto: un evento del
+              anterior no puede quedar elegido. */}
+          {eventosDelProyecto.length > 0 && (
+            <Field
+              key={proyectoId}
+              label="Evento / indicación"
+              htmlFor="b-evento"
+              hint="Opcional: a qué evento o indicación del proyecto responde"
+              error={errors.evento_id}
+            >
+              <Select id="b-evento" name="evento_id" defaultValue="" data-cy="bitacora-evento">
+                <option value="">Ninguno</option>
+                {eventosDelProyecto.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {formatDate(e.fecha)} · {e.descripcion}
                   </option>
                 ))}
               </Select>

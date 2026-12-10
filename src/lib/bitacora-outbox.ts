@@ -41,10 +41,16 @@ export type OfflineSession = { userId: string; fullName: string };
 
 export type OfflineProyecto = { id: string; codigo: string; nombre: string };
 
+/** Extracto de un evento/indicación, para elegirlo en la entrada (ver `listEventoOptions`). */
+export type OfflineEvento = { id: string; proyecto_id: string; fecha: string; descripcion: string };
+
 interface OutboxDB extends DBSchema {
   outbox: { key: string; value: OutboxEntry; indexes: { byOwner: string } };
-  /** Datos de referencia para capturar sin señal: sesión y proyectos. */
-  kv: { key: "session" | "proyectos"; value: OfflineSession | OfflineProyecto[] };
+  /** Datos de referencia para capturar sin señal: sesión, proyectos y sus eventos. */
+  kv: {
+    key: "session" | "proyectos" | "eventos";
+    value: OfflineSession | OfflineProyecto[] | OfflineEvento[];
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<OutboxDB>> | null = null;
@@ -125,11 +131,15 @@ export async function getOfflineSession(): Promise<OfflineSession | null> {
 /**
  * Al cerrar sesión: `/campo` deja de ofrecer capturar a nombre de este
  * usuario, y un teléfono sin sesión no deja a la vista la lista de
- * proyectos. La cola no se toca — sigue siendo suya y se envía cuando vuelva.
+ * proyectos ni sus eventos. La cola no se toca — sigue siendo suya y se envía cuando vuelva.
  */
 export async function clearOfflineSession(): Promise<void> {
   const database = await db();
-  await Promise.all([database.delete("kv", "session"), database.delete("kv", "proyectos")]);
+  await Promise.all([
+    database.delete("kv", "session"),
+    database.delete("kv", "proyectos"),
+    database.delete("kv", "eventos"),
+  ]);
 }
 
 export async function saveOfflineProyectos(proyectos: OfflineProyecto[]): Promise<void> {
@@ -138,4 +148,12 @@ export async function saveOfflineProyectos(proyectos: OfflineProyecto[]): Promis
 
 export async function getOfflineProyectos(): Promise<OfflineProyecto[]> {
   return ((await (await db()).get("kv", "proyectos")) as OfflineProyecto[] | undefined) ?? [];
+}
+
+export async function saveOfflineEventos(eventos: OfflineEvento[]): Promise<void> {
+  await (await db()).put("kv", eventos, "eventos");
+}
+
+export async function getOfflineEventos(): Promise<OfflineEvento[]> {
+  return ((await (await db()).get("kv", "eventos")) as OfflineEvento[] | undefined) ?? [];
 }

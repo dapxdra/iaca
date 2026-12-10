@@ -162,6 +162,7 @@ export type Database = {
           clima: string | null
           created_at: string
           equipo_utilizado: string | null
+          evento_id: string | null
           fecha: string
           hora_fin: string | null
           hora_inicio: string | null
@@ -177,6 +178,7 @@ export type Database = {
           clima?: string | null
           created_at?: string
           equipo_utilizado?: string | null
+          evento_id?: string | null
           fecha?: string
           hora_fin?: string | null
           hora_inicio?: string | null
@@ -192,6 +194,7 @@ export type Database = {
           clima?: string | null
           created_at?: string
           equipo_utilizado?: string | null
+          evento_id?: string | null
           fecha?: string
           hora_fin?: string | null
           hora_inicio?: string | null
@@ -203,6 +206,13 @@ export type Database = {
           ubicacion?: unknown
         }
         Relationships: [
+          {
+            foreignKeyName: "bitacora_campo_evento_fkey"
+            columns: ["evento_id", "proyecto_id"]
+            isOneToOne: false
+            referencedRelation: "proyecto_eventos"
+            referencedColumns: ["id", "proyecto_id"]
+          },
           {
             foreignKeyName: "bitacora_campo_proyecto_id_fkey"
             columns: ["proyecto_id"]

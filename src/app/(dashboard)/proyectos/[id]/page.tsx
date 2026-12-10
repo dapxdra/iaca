@@ -605,6 +605,14 @@ export default async function ProyectoDetallePage({
                   </Td>
                   <Td className="text-foreground">
                     {b.actividad}
+                    {b.evento && (
+                      <span
+                        className="mt-1 block line-clamp-2 text-small text-muted-foreground"
+                        data-cy={`proyecto-bitacora-evento-${b.id}`}
+                      >
+                        Evento {formatDate(b.evento.fecha)}: {b.evento.descripcion}
+                      </span>
+                    )}
                     {b.trabajador && <MobileOnly>{b.trabajador.full_name}</MobileOnly>}
                   </Td>
                   <Td hideOnMobile className="text-muted-foreground">
