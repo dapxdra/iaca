@@ -259,7 +259,7 @@ export const ayudaContent = {
     estadoSubproyecto:
       "Cambia el estado del subproyecto. Caer en Público y Defectuoso o volver a Pendiente cuenta como corrección. Para pasar a Público e Inscrito, sus trámites tienen que estar resueltos.",
     estadosSecundarios:
-      "Estados que corren en paralelo al principal: Mantenimiento, Apelación y Visado. Se marcan y desmarcan sin tocar el estado principal, y Mantenimiento y Visado tienen su propia alerta de demora.",
+      "Lo que el subproyecto ya completó: Mantenimiento, Apelación y Visado. Cada casilla se marca sola cuando se aprueba el último trámite de ese tipo del subproyecto (Visado, con todos sus visados aprobados). También se puede marcar o desmarcar a mano; no toca el estado principal.",
     eventos:
       "Indicaciones y hechos importantes del proyecto: llamadas, acuerdos, visitas, instrucciones del cliente. Es el historial para que cualquiera del equipo sepa qué se habló.",
     tramites:
@@ -287,13 +287,15 @@ export const ayudaContent = {
     necesarioPara:
       "Si este trámite es un visado u otro requisito de otro trámite, elegí cuál. Así el trámite principal muestra qué está esperando.",
     estadoTramite:
-      "Un trámite principal pasa por Pendiente → Sellado CFIA → Calificación RN → Público. Un visado usa Pendiente → Enviado → Aprobado o Rechazado. Rechazado y Público y Defectuoso siguen en curso: hay que corregir y reenviar.",
+      "Un trámite principal pasa por Pendiente → Sellado CFIA → Calificación RN → Público. Un visado, un mantenimiento o una apelación usan Pendiente → Enviado → Aprobado o Rechazado; al aprobarse, marcan la casilla del mismo nombre en su subproyecto. Rechazado y Público y Defectuoso siguen en curso: hay que corregir y reenviar.",
+    ultimaRevision:
+      "Se pone sola: es la fecha del último cambio guardado en este trámite. Guardar sin cambiar nada no la mueve. Las alertas de demora cuentan desde aquí.",
     accesoPortal:
       "Le envía al cliente un correo para que cree su contraseña y vea sus proyectos y trámites en el portal, solo lectura.",
   },
   tramites: {
     alertas:
-      "Trámites en curso que pasaron los días permitidos sin revisión ni cambio de estado. El umbral de cada estado se ajusta en Notificaciones.",
+      "Trámites en curso que pasaron los días permitidos sin ningún cambio guardado (la última revisión). El umbral de cada estado se ajusta en Notificaciones.",
   },
   notificaciones: {
     bandeja:

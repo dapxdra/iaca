@@ -74,7 +74,10 @@ export function FormDialog({
             ref.current?.close();
           }
         }}
-        className={`m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface-raised p-0 text-foreground shadow-lg backdrop:bg-ink/45 backdrop:backdrop-blur-[2px] ${
+        // text-left text-base: el <dialog> vive en el DOM junto a su botón, a
+        // veces dentro de una celda `text-right` de una tabla `text-small`, y
+        // heredaba esa alineación y ese tamaño.
+        className={`m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface-raised p-0 text-left text-base text-foreground shadow-lg backdrop:bg-ink/45 backdrop:backdrop-blur-[2px] ${
           state === "closing"
             ? "[animation:pop_0.16s_cubic-bezier(0.4,0,1,1)_reverse_both] backdrop:[animation:fade-in_0.16s_ease_reverse_both]"
             : "animate-pop backdrop:animate-fade-in"

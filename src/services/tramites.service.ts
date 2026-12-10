@@ -7,6 +7,9 @@
  * última revisión y último cambio de estado (0007_...). Cada estado en curso
  * tiene su propio umbral en `alertas_tramite_umbral` (0010_...).
  *
+ * La última revisión no se escribe desde la app: es la fecha del último
+ * cambio guardado y la sella un trigger (0021_...).
+ *
  * Sub-trámites (0017_...): un trámite puede depender de otro
  * (`tramite_padre_id`), típicamente un visado que se necesita para el
  * principal. Un solo nivel y del mismo proyecto/subproyecto (trigger). El
@@ -90,14 +93,14 @@ export const tramiteSchema = z
     numero_expediente: optionalText,
     estado: z.enum(TRAMITE_ESTADOS),
     fecha_envio: optionalDate,
-    fecha_ultima_revision: optionalDate,
     notas: z.preprocess(emptyToUndefined, z.string().trim().max(2000).optional()),
   })
   .refine((v) => v.estado === "pendiente" || v.fecha_envio, {
     message: "Registrá la fecha de envío para este estado.",
     path: ["fecha_envio"],
   })
-  // Un visado usa sus propios estados; la base lo exige con un constraint (0019_...).
+  // Visados, mantenimiento y apelación usan sus propios estados; la base lo
+  // exige con un constraint (0021_...).
   .refine((v) => estadosDeTramite(v.tipo_tramite).includes(v.estado), {
     message: "Ese estado no aplica a este tipo de trámite.",
     path: ["estado"],

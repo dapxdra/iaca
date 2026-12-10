@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, ChevronRight, CornerDownRight, Download, FileText } from "lucide-react";
+import { ArrowLeft, ChevronRight, CornerDownRight, Download, FileText } from "lucide-react";
 import { requireRole, isStaff } from "@/lib/auth";
 import { formatColones, formatDate } from "@/lib/format";
 import {
@@ -31,8 +31,8 @@ import {
   EstadoProyectoBadge,
   EstadoSubproyectoBadge,
   EstadoTramiteBadge,
-  PROYECTO_LABEL,
 } from "@/components/ui/badge";
+import { ProyectoEtapas } from "@/components/proyecto-etapas";
 import { DeleteForm } from "@/components/ui/delete-form";
 import { ProyectoDialog } from "../proyecto-dialog";
 import { EstadoControl } from "./estado-control";
@@ -142,42 +142,7 @@ export default async function ProyectoDetallePage({
 
       {/* Flujo de estados */}
       <Section title="Flujo de trabajo" ayuda={ayudaContent.proyecto.flujo} dataCy="proyecto-flujo">
-        <ol className="flex flex-wrap items-center gap-x-1 gap-y-3">
-          {ESTADO_FLOW.map((e, i) => {
-            const done = !cancelado && (cerrado || i < estadoIdx);
-            const current = !cancelado && !cerrado && i === estadoIdx;
-            return (
-              <li key={e} className="flex items-center">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[0.75rem] font-semibold transition-colors ${
-                      done
-                        ? "border-accent bg-accent text-accent-foreground"
-                        : current
-                          ? "border-accent bg-accent/10 text-accent"
-                          : "border-border bg-surface-sunken text-muted-foreground"
-                    }`}
-                  >
-                    {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
-                  </span>
-                  <span
-                    className={`text-small font-medium ${
-                      done || current ? "text-foreground" : "text-muted-foreground"
-                    }`}
-                  >
-                    {PROYECTO_LABEL[e]}
-                  </span>
-                </div>
-                {i < ESTADO_FLOW.length - 1 && (
-                  <span
-                    className={`mx-2 h-px w-6 ${done ? "bg-accent" : "bg-border"}`}
-                    aria-hidden="true"
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
+        <ProyectoEtapas estado={proyecto.estado} dataCy="proyecto-etapas" />
 
         {cancelado && (
           <p className="mt-4 rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-small font-medium text-danger">
@@ -338,7 +303,7 @@ export default async function ProyectoDetallePage({
                     )
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <EstadoSubproyectoBadge estado={s.estado} />
                   {canWrite && (
                     <EstadoControl
@@ -451,7 +416,7 @@ export default async function ProyectoDetallePage({
                 {subproyectos.length > 0 && <Th hideOnMobile>Subproyecto</Th>}
                 <Th hideOnMobile>Expediente</Th>
                 <Th hideOnMobile>Envío</Th>
-                <Th>Estado</Th>
+                <Th hideOnMobile>Estado</Th>
               </tr>
             </thead>
             <tbody>
@@ -478,9 +443,16 @@ export default async function ProyectoDetallePage({
                         )}
                       </span>
                     </span>
+                    {/* En celulares el estado va apilado: junto a un visado anidado
+                        la insignia no cabía en una segunda columna. */}
                     <MobileOnly>
-                      {TRAMITE_TIPO_LABEL[t.tipo_tramite]}
-                      {t.subproyecto && ` · ${t.subproyecto.nombre}`}
+                      <span className={anidado ? "block pl-[2.625rem]" : "block"}>
+                        {TRAMITE_TIPO_LABEL[t.tipo_tramite]}
+                        {t.subproyecto && ` · ${t.subproyecto.nombre}`}
+                      </span>
+                      <span className={`mt-1.5 block ${anidado ? "pl-[2.625rem]" : ""}`}>
+                        <EstadoTramiteBadge estado={t.estado} />
+                      </span>
                     </MobileOnly>
                   </Td>
                   <Td hideOnMobile className="text-muted-foreground">
@@ -491,11 +463,13 @@ export default async function ProyectoDetallePage({
                       {t.subproyecto?.nombre ?? "—"}
                     </Td>
                   )}
-                  <Td hideOnMobile className="tabular-nums">{t.numero_expediente ?? "—"}</Td>
+                  <Td hideOnMobile className="whitespace-nowrap tabular-nums">
+                    {t.numero_expediente ?? "—"}
+                  </Td>
                   <Td hideOnMobile className="whitespace-nowrap text-muted-foreground">
                     {formatDate(t.fecha_envio)}
                   </Td>
-                  <Td>
+                  <Td hideOnMobile>
                     <EstadoTramiteBadge estado={t.estado} />
                   </Td>
                 </tr>

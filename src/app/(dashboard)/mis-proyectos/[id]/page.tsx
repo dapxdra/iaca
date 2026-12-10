@@ -1,17 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { getProyecto } from "@/services/proyectos.service";
 import { listTramitesCliente } from "@/services/tramites.service";
-import { ESTADO_FLOW, TRAMITE_TIPO_LABEL } from "@/lib/proyecto-flujo";
+import { TRAMITE_TIPO_LABEL } from "@/lib/proyecto-flujo";
 import { Section, DataItem } from "@/components/ui/section";
-import {
-  EstadoProyectoBadge,
-  EstadoTramiteBadge,
-  PROYECTO_LABEL,
-} from "@/components/ui/badge";
+import { EstadoProyectoBadge, EstadoTramiteBadge } from "@/components/ui/badge";
+import { ProyectoEtapas } from "@/components/proyecto-etapas";
 import { ayudaContent } from "@/config/site";
 
 export const dynamic = "force-dynamic";
@@ -31,10 +28,6 @@ export default async function MiProyectoDetallePage({
   const [{ id }] = await Promise.all([params, requireRole(["cliente"])]);
   const [proyecto, tramites] = await Promise.all([getProyecto(id), listTramitesCliente(id)]);
   if (!proyecto) notFound();
-
-  const estadoIdx = ESTADO_FLOW.indexOf(proyecto.estado);
-  const cancelado = proyecto.estado === "cancelado";
-  const cerrado = proyecto.estado === "cerrado";
 
   return (
     <div
@@ -60,45 +53,8 @@ export default async function MiProyectoDetallePage({
       </div>
 
       <Section title="Avance del proyecto" ayuda={ayudaContent.portal.avance} dataCy="mi-proyecto-flujo">
-        <ol className="flex flex-wrap items-center gap-x-1 gap-y-3">
-          {ESTADO_FLOW.map((e, i) => {
-            const done = !cancelado && (cerrado || i < estadoIdx);
-            const current = !cancelado && !cerrado && i === estadoIdx;
-            return (
-              <li key={e} className="flex items-center">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[0.75rem] font-semibold transition-colors ${
-                      done
-                        ? "border-accent bg-accent text-accent-foreground"
-                        : current
-                          ? "border-accent bg-accent/10 text-accent"
-                          : "border-border bg-surface-sunken text-muted-foreground"
-                    }`}
-                  >
-                    {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
-                  </span>
-                  <span
-                    className={`text-small font-medium ${
-                      done || current
-                        ? "text-foreground"
-                        : "text-muted-foreground"
-                    }`}
-                  >
-                    {PROYECTO_LABEL[e]}
-                  </span>
-                </div>
-                {i < ESTADO_FLOW.length - 1 && (
-                  <span
-                    className={`mx-2 h-px w-6 ${done ? "bg-accent" : "bg-border"}`}
-                    aria-hidden="true"
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        {cancelado && (
+        <ProyectoEtapas estado={proyecto.estado} dataCy="mi-proyecto-etapas" />
+        {proyecto.estado === "cancelado" && (
           <p className="mt-4 rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-small font-medium text-danger">
             Este proyecto fue cancelado.
           </p>

@@ -58,8 +58,6 @@ const DURACION_ESTADO_DEFAULT: DuracionesEstado = {
   sub_pendiente: 7,
   sub_enviado_apt: 10,
   sub_publico_defectuoso: 10,
-  visado: 15,
-  mantenimiento: 15,
   dibujo: 7,
 };
 
@@ -136,8 +134,6 @@ export const alertasConfigSchema = z.object({
   duracion_sub_pendiente: dias(365),
   duracion_sub_enviado_apt: dias(365),
   duracion_sub_publico_defectuoso: dias(365),
-  duracion_visado: dias(365),
-  duracion_mantenimiento: dias(365),
   duracion_dibujo: dias(365),
 }) satisfies z.ZodType<
   Record<ReturnType<typeof umbralCampo> | ReturnType<typeof duracionCampo>, number>

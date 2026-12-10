@@ -2106,6 +2106,10 @@ export type Database = {
         Args: { e: Database["public"]["Enums"]["tramite_estado"] }
         Returns: boolean
       }
+      tramite_estado_secundario: {
+        Args: { t: Database["public"]["Enums"]["tramite_tipo"] }
+        Returns: Database["public"]["Enums"]["subproyecto_estado_secundario"]
+      }
       unlockrows: { Args: { "": string }; Returns: number }
       user_id_by_email: { Args: { p_email: string }; Returns: string }
       updategeometrysrid: {
@@ -2160,6 +2164,8 @@ export type Database = {
         | "visado_mopt"
         | "visado_aya"
         | "visado_otro"
+        | "mantenimiento"
+        | "apelacion"
       tramite_estado:
         | "pendiente"
         | "enviado"
@@ -2351,6 +2357,8 @@ export const Constants = {
         "visado_mopt",
         "visado_aya",
         "visado_otro",
+        "mantenimiento",
+        "apelacion",
       ],
       tramite_estado: [
         "pendiente",

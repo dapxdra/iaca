@@ -206,22 +206,31 @@ Vercel Cron ([vercel.json](./vercel.json), 13:00 UTC = 7:00 en Costa Rica) →
   cambio de estado (`estado_cambiado_at`, lo sella un trigger) y su última bitácora; un
   trámite, desde lo último entre envío, revisión y cambio de estado. No usar `updated_at`:
   cambia con cualquier edición.
+- **Última revisión de un trámite** (`fecha_ultima_revision`, 0021_...): la sella el
+  trigger `stamp_fecha_ultima_revision` con la fecha de Costa Rica del último cambio real
+  (compara la fila sin las columnas de sello, así que guardar sin cambios no la mueve). La
+  app no la escribe ni la valida; cualquier valor que mande se ignora en un update.
 - **Umbrales**: el de proyectos en `alertas_config` (fila única); los de trámites, uno
   por estado en curso en `alertas_tramite_umbral` (0010_.../0019_...); la duración esperada
   de cada estado de subproyecto en curso (`sub_pendiente`, `sub_enviado_apt`,
-  `sub_publico_defectuoso`), Visado, Mantenimiento y Dibujo en `alertas_estado_umbral`
-  (0014_.../0019_..., clave de texto: `ALERTA_ESTADO_CLAVES` en `proyecto-flujo.ts`). Dibujo pisa el umbral general de proyectos. Los edita solo admin. La
+  `sub_publico_defectuoso`) y Dibujo en `alertas_estado_umbral`
+  (0014_.../0019_.../0021_..., clave de texto: `ALERTA_ESTADO_CLAVES` en `proyecto-flujo.ts`). Dibujo pisa el umbral general de proyectos. Los edita solo admin. La
   vista expone `supera_umbral` y el panel de `/tramites` filtra por eso por defecto, para
   que muestre lo mismo que se avisa.
-- **Subproyectos** (`vw_subproyectos_demorados`, 0014_...): días desde
-  `subproyectos.estado_cambiado_at` para el estado principal y desde
-  `estados_secundarios_desde` (jsonb que mantiene un trigger; la app solo escribe
-  `estados_secundarios`) para Visado/Mantenimiento. Se avisa una vez por subproyecto y
-  estado (`notificaciones.subproyecto_estado`).
+- **Subproyectos** (`vw_subproyectos_demorados`, 0014_.../0021_...): días desde
+  `subproyectos.estado_cambiado_at`, solo para el estado principal. Se avisa una vez por
+  subproyecto y estado (`notificaciones.subproyecto_estado`).
+- **Estados de segundo plano** (Mantenimiento, Apelación, Visado; 0021_...): una casilla
+  marcada significa "ya se completó", por eso no tienen alerta de demora (lo que está en
+  curso es su trámite). El trigger `marcar_estado_secundario_completado` la marca cuando
+  termina el último trámite de ese tipo del subproyecto (`tramite_estado_secundario()`
+  mapea tipo de trámite → casilla). Solo marca, nunca desmarca, y solo reacciona a cambios
+  de estado/tipo/subproyecto: una casilla quitada a mano no vuelve por editar las notas.
 - **Estados de trámite** (0010_.../0019_...): un trámite principal va Pendiente → Sellado
-  CFIA → Calificación RN → Público e Inscrito / Aprobado / Cancelado; un visado, Pendiente →
+  CFIA → Calificación RN → Público e Inscrito / Aprobado / Cancelado; un visado,
+  Mantenimiento o Apelación (todo tipo con `tramite_estado_secundario()` no nulo), Pendiente →
   Enviado → Aprobado / Rechazado (constraint `chk_tramite_estado_por_tipo`;
-  `estadosDeTramite()` en la app). "Público y Defectuoso" y "Rechazado" siguen en curso (se
+  `estadosDeTramite()` y `estadoSecundarioDeTramite()` en la app). "Público y Defectuoso" y "Rechazado" siguen en curso (se
   corrige y se vuelve a presentar). La lista de estados en curso vive en
   `TRAMITE_ESTADOS_EN_CURSO` (`src/lib/proyecto-flujo.ts`) y en la función SQL
   `tramite_en_curso()`, que usan los triggers y la vista: cambiarla en ambos lados.

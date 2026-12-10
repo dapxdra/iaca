@@ -34,7 +34,7 @@ export function MontoCobrarForm({
   const fieldError = state.status === "error" ? state.fieldErrors?.montoCobrar : undefined;
 
   return (
-    <form action={formAction} data-cy="monto-form" className="flex flex-wrap items-end gap-3">
+    <form action={formAction} data-cy="monto-form">
       <input type="hidden" name="proyectoId" value={proyectoId} />
       <Field
         label="Monto a cobrar (₡)"
@@ -42,20 +42,24 @@ export function MontoCobrarForm({
         error={fieldError}
         hint="Vacío = sin definir"
       >
-        <Input
-          id="montoCobrar"
-          name="montoCobrar"
-          type="number"
-          min="0"
-          step="0.01"
-          inputMode="decimal"
-          defaultValue={montoActual ?? ""}
-          className="w-52 tabular-nums"
-        />
+        {/* Botón en la misma fila que el campo y del mismo alto (h-10); la
+            pista va debajo de ambos. Antes se alineaba contra campo + pista. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            id="montoCobrar"
+            name="montoCobrar"
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            defaultValue={montoActual ?? ""}
+            className="h-10 w-52 py-0 tabular-nums"
+          />
+          <Button type="submit" loading={pending} data-cy="monto-submit">
+            Guardar monto
+          </Button>
+        </div>
       </Field>
-      <Button type="submit" loading={pending} data-cy="monto-submit">
-        Guardar monto
-      </Button>
     </form>
   );
 }

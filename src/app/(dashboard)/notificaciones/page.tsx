@@ -129,9 +129,7 @@ export default async function NotificacionesPage({
                 <li
                   key={n.id}
                   data-cy={`notificacion-${n.id}`}
-                  className={`flex flex-wrap items-start gap-x-4 gap-y-3 px-5 py-4 ${
-                    leida ? "" : "bg-accent/5"
-                  }`}
+                  className={`flex items-start gap-4 px-5 py-4 ${leida ? "" : "bg-accent/5"}`}
                 >
                   <span
                     className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg border ${
@@ -143,38 +141,43 @@ export default async function NotificacionesPage({
                   >
                     <Icon className="h-4 w-4" />
                   </span>
-                  <div className="min-w-0 flex-1 basis-60">
-                    <p
-                      className={`text-body ${
-                        leida ? "text-muted-foreground" : "font-semibold text-foreground"
-                      }`}
-                    >
-                      {!leida && <span className="sr-only">No leída: </span>}
-                      {n.titulo}
-                    </p>
-                    <p className="mt-0.5 text-small text-muted-foreground">{n.mensaje}</p>
-                    <p className="mt-1 text-small text-muted-foreground">
-                      {formatDate(n.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Link
-                      href={n.enlace}
-                      data-cy={`notificacion-ver-${n.id}`}
-                      className="rounded-md px-2 py-1 text-small font-semibold text-accent transition-colors hover:text-primary hover:underline"
-                    >
-                      Ver
-                    </Link>
-                    {!leida && (
-                      <ActionButton
-                        action={marcarLeidaAction}
-                        id={n.id}
-                        label={alertasContent.marcarLeidaLabel}
-                        toastTitle="Listo"
-                        variant="ghost"
-                        dataCy={`notificacion-leida-${n.id}`}
-                      />
-                    )}
+                  {/* Texto y acciones en su propio contenedor: si las acciones
+                      bajan de línea, quedan alineadas con el texto y no con el icono. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-2">
+                    <div className="min-w-0 flex-1 basis-60">
+                      <p
+                        className={`text-body ${
+                          leida ? "text-muted-foreground" : "font-semibold text-foreground"
+                        }`}
+                      >
+                        {!leida && <span className="sr-only">No leída: </span>}
+                        {n.titulo}
+                      </p>
+                      <p className="mt-0.5 text-small text-muted-foreground">{n.mensaje}</p>
+                      <p className="mt-1 text-small text-muted-foreground">
+                        {formatDate(n.created_at)}
+                      </p>
+                    </div>
+                    {/* -ml-2: el texto de "Ver" (botón con px-2) alinea con el de arriba. */}
+                    <div className="-ml-2 flex shrink-0 items-center gap-2">
+                      <Link
+                        href={n.enlace}
+                        data-cy={`notificacion-ver-${n.id}`}
+                        className="rounded-md px-2 py-1 text-small font-semibold text-accent transition-colors hover:text-primary hover:underline"
+                      >
+                        Ver
+                      </Link>
+                      {!leida && (
+                        <ActionButton
+                          action={marcarLeidaAction}
+                          id={n.id}
+                          label={alertasContent.marcarLeidaLabel}
+                          toastTitle="Listo"
+                          variant="ghost"
+                          dataCy={`notificacion-leida-${n.id}`}
+                        />
+                      )}
+                    </div>
                   </div>
                 </li>
               );

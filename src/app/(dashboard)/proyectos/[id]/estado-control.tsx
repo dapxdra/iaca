@@ -103,10 +103,12 @@ export function EstadoControl({
 
   return (
     <div className="flex flex-col gap-2">
+      {/* items-end: el select lleva la etiqueta encima, el botón no; así quedan
+          alineados por abajo. Mismo alto que el botón (h-8 / h-10). */}
       <form
         action={formAction}
         data-cy={`${dataCy}-form`}
-        className={`flex flex-wrap items-center ${compact ? "gap-2" : "gap-3"}`}
+        className={`flex flex-wrap items-end ${compact ? "gap-2" : "gap-3"}`}
       >
         <input type="hidden" name="id" value={id} />
         <div className="flex flex-col gap-1.5">
@@ -124,7 +126,7 @@ export function EstadoControl({
             name="estado"
             value={destino}
             onChange={(e) => setDestino(e.target.value)}
-            className={compact ? "w-48 py-0 pl-2.5 text-small" : "w-60"}
+            className={compact ? "h-8 w-48 py-0 pl-2.5 text-small" : "h-10 w-60 py-0"}
             data-cy={`${dataCy}-select`}
             required
           >
@@ -149,7 +151,7 @@ export function EstadoControl({
               id={fechaId}
               name="fecha_entrega_real"
               type="date"
-              className="w-44"
+              className="h-10 w-44 py-0"
               required
             />
           </div>

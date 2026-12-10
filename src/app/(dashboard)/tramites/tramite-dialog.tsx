@@ -9,10 +9,11 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { createTramiteAction, updateTramiteAction } from "./actions";
 import type { Tramite, TramitePadreOption } from "@/services/tramites.service";
 import { TRAMITE_LABEL } from "@/components/ui/badge";
+import { formatDate } from "@/lib/format";
 import {
   TRAMITE_TIPOS,
   TRAMITE_TIPO_LABEL,
-  esVisado,
+  estadoSecundarioDeTramite,
   estadosDeTramite,
   type TramiteTipo,
 } from "@/lib/proyecto-flujo";
@@ -35,7 +36,8 @@ export function TramiteDialog({
   const [proyectoId, setProyectoId] = useState(tramite?.proyecto_id ?? "");
   const [subproyectoId, setSubproyectoId] = useState(tramite?.subproyecto_id ?? "");
   const [tipo, setTipo] = useState<TramiteTipo | "">(tramite?.tipo_tramite ?? "");
-  // Un visado tiene sus propios estados (Pendiente, Enviado, Aprobado, Rechazado).
+  // Visados, mantenimiento y apelación tienen sus propios estados (Pendiente,
+  // Enviado, Aprobado, Rechazado).
   const estados = estadosDeTramite(tipo || "plano_catastrado");
   const estadoInicial =
     tramite && estados.includes(tramite.estado) ? tramite.estado : "pendiente";
@@ -208,7 +210,7 @@ export function TramiteDialog({
                   {/* `key`: al pasar de trámite principal a visado (o al revés)
                       cambian los estados posibles y se reinicia la elección. */}
                   <Select
-                    key={tipo && esVisado(tipo) ? "visado" : "principal"}
+                    key={tipo && estadoSecundarioDeTramite(tipo) ? "visado" : "principal"}
                     id="t-estado"
                     name="estado"
                     defaultValue={estadoInicial}
@@ -232,17 +234,20 @@ export function TramiteDialog({
                     defaultValue={tramite?.fecha_envio ?? ""}
                   />
                 </Field>
+                {/* Solo lectura: la sella la base con cada cambio guardado
+                    (0021_...). Mismo alto que un campo para alinear con Envío. */}
                 <Field
-                  label="Última revisión conocida"
+                  label="Última revisión"
                   htmlFor="t-rev"
-                  error={errors.fecha_ultima_revision}
+                  ayuda={ayudaContent.formularios.ultimaRevision}
                 >
-                  <Input
+                  <output
                     id="t-rev"
-                    name="fecha_ultima_revision"
-                    type="date"
-                    defaultValue={tramite?.fecha_ultima_revision ?? ""}
-                  />
+                    data-cy="tramite-ultima-revision"
+                    className="flex items-center rounded-md border border-dashed border-border bg-surface-sunken px-3 py-2.5 text-body text-muted-foreground"
+                  >
+                    {isEdit ? formatDate(tramite!.fecha_ultima_revision) : "Hoy, al registrar"}
+                  </output>
                 </Field>
               </div>
 

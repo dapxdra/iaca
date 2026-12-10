@@ -16,12 +16,14 @@
  * y Defectuoso, que se corrige y se reingresa a Enviado APT. Cancelar desde
  * cualquier punto; reabrir a Pendiente. Caer en Defectuoso o volver a
  * Pendiente cuenta una corrección. Más estados de segundo plano
- * (Mantenimiento, Apelación, Visado) que conviven con el principal.
+ * (Mantenimiento, Apelación, Visado) que conviven con el principal: marcan lo
+ * que el subproyecto ya completó, y se marcan solos al terminar su trámite
+ * (`estadoSecundarioDeTramite`, 0021_...).
  *
- * Trámite principal: etapas CFIA/Registro Nacional. Visado: Pendiente →
- * Enviado → Aprobado o Rechazado.
+ * Trámite principal: etapas CFIA/Registro Nacional. Visado, Mantenimiento y
+ * Apelación: Pendiente → Enviado → Aprobado o Rechazado.
  *
- * Debe coincidir con 0013_.../0014_.../0017_.../0019_...
+ * Debe coincidir con 0013_.../0014_.../0017_.../0019_.../0021_...
  */
 import type { Database } from "@/types/database";
 
@@ -142,15 +144,13 @@ export const umbralCampo = (estado: TramiteEstadoEnCurso) => `umbral_${estado}` 
 
 /**
  * Estados con duración esperada: al superarla se notifica. Mezcla estados de
- * proyecto (Dibujo), de subproyecto y de segundo plano; Carga APT y Minutas
- * comparten una duración. Debe coincidir con `alertas_estado_umbral` (0014_...).
+ * proyecto (Dibujo) y de subproyecto. Los de segundo plano no: marcan algo ya
+ * completado (0021_...). Debe coincidir con `alertas_estado_umbral`.
  */
 export const ALERTA_ESTADO_CLAVES = [
   "sub_pendiente",
   "sub_enviado_apt",
   "sub_publico_defectuoso",
-  "visado",
-  "mantenimiento",
   "dibujo",
 ] as const;
 
@@ -160,8 +160,6 @@ export const ALERTA_ESTADO_LABEL: Record<AlertaEstadoClave, string> = {
   sub_pendiente: "Subproyecto pendiente",
   sub_enviado_apt: "Subproyecto enviado APT",
   sub_publico_defectuoso: "Subproyecto defectuoso",
-  visado: "Visado (segundo plano)",
-  mantenimiento: "Mantenimiento",
   dibujo: "Dibujo (proyecto)",
 };
 
@@ -178,7 +176,10 @@ export const TRAMITE_ESTADOS_PRINCIPAL = [
   "publico_cancelado",
 ] as const satisfies readonly TramiteEstado[];
 
-/** Estados de un visado (0018_...). Rechazado sigue en curso: se corrige y se reenvía. */
+/**
+ * Estados de un visado (0018_...), que usan también Mantenimiento y
+ * Apelación. Rechazado sigue en curso: se corrige y se reenvía.
+ */
 export const TRAMITE_ESTADOS_VISADO = [
   "pendiente",
   "enviado",
@@ -194,9 +195,9 @@ export const TRAMITE_ESTADOS = [
   "rechazado",
 ] as const satisfies readonly TramiteEstado[];
 
-/** Estados que admite un trámite según su tipo. La base lo exige con un constraint (0019_...). */
+/** Estados que admite un trámite según su tipo. La base lo exige con un constraint (0021_...). */
 export function estadosDeTramite(tipo: TramiteTipo): readonly TramiteEstado[] {
-  return esVisado(tipo) ? TRAMITE_ESTADOS_VISADO : TRAMITE_ESTADOS_PRINCIPAL;
+  return estadoSecundarioDeTramite(tipo) ? TRAMITE_ESTADOS_VISADO : TRAMITE_ESTADOS_PRINCIPAL;
 }
 
 export type TramiteTipo = Database["public"]["Enums"]["tramite_tipo"];
@@ -217,11 +218,18 @@ export const TRAMITE_TIPOS_VISADO = [
   "visado_otro",
 ] as const satisfies readonly TramiteTipo[];
 
+/** Trámites de Mantenimiento y Apelación del subproyecto (0020_...). */
+export const TRAMITE_TIPOS_SEGUNDO_PLANO = [
+  "mantenimiento",
+  "apelacion",
+] as const satisfies readonly (TramiteTipo & SubproyectoEstadoSecundario)[];
+
 export type TramiteTipoPrincipal = (typeof TRAMITE_TIPOS_PRINCIPALES)[number];
 export type TramiteTipoVisado = (typeof TRAMITE_TIPOS_VISADO)[number];
 
 export const TRAMITE_TIPOS = [
   ...TRAMITE_TIPOS_PRINCIPALES,
+  ...TRAMITE_TIPOS_SEGUNDO_PLANO,
   ...TRAMITE_TIPOS_VISADO,
 ] as const satisfies readonly TramiteTipo[];
 
@@ -229,6 +237,8 @@ export const TRAMITE_TIPO_LABEL: Record<TramiteTipo, string> = {
   plano_catastrado: "Plano catastrado",
   consultoria: "Consultoría",
   alineamiento: "Alineamiento",
+  mantenimiento: "Mantenimiento",
+  apelacion: "Apelación",
   visado_municipal: "Visado municipal",
   visado_invu: "Visado INVU",
   visado_mopt: "Visado MOPT",
@@ -238,6 +248,18 @@ export const TRAMITE_TIPO_LABEL: Record<TramiteTipo, string> = {
 
 export function esVisado(tipo: TramiteTipo): tipo is TramiteTipoVisado {
   return (TRAMITE_TIPOS_VISADO as readonly TramiteTipo[]).includes(tipo);
+}
+
+/**
+ * Qué casilla de segundo plano del subproyecto completa un trámite al
+ * terminar (Aprobado), o `null` si es un trámite principal. Igual que
+ * `tramite_estado_secundario()` (0021_...), que hace la marca.
+ */
+export function estadoSecundarioDeTramite(tipo: TramiteTipo): SubproyectoEstadoSecundario | null {
+  if (esVisado(tipo)) return "visado";
+  return (TRAMITE_TIPOS_SEGUNDO_PLANO as readonly TramiteTipo[]).includes(tipo)
+    ? (tipo as SubproyectoEstadoSecundario)
+    : null;
 }
 
 /**

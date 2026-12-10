@@ -242,6 +242,20 @@ html {
   }
 }
 
+/* Ancho, relleno y texto por defecto de los controles (`ui/field.tsx`). Van
+   en @layer components y no como utilidades para que un `className` como
+   `w-48 py-0` siempre gane: entre dos utilidades del mismo tipo gana la que
+   Tailwind emite después en la hoja, no la que se escribe al final del
+   atributo, y `w-full` le ganaba a `w-48`. */
+@layer components {
+  .control-size {
+    width: 100%;
+    padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+}
+
 /* Utilidad de foco unificada para elementos no-nativos. */
 .focus-ring {
   outline: none;

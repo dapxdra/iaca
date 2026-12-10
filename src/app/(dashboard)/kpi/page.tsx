@@ -12,7 +12,7 @@ import {
 import { DashboardPageHeader } from "../_components/page-header";
 import { Section } from "@/components/ui/section";
 import { StatCard } from "@/components/ui/stat-card";
-import { TableWrap, Th, Td, EmptyRow } from "@/components/ui/table";
+import { TableWrap, Th, Td, EmptyRow, MobileOnly } from "@/components/ui/table";
 import { EstadoProyectoBadge } from "@/components/ui/badge";
 import { ProyectosPorZonaChart, CicloPorZonaChart, ProyectosPorServicioChart } from "./kpi-charts";
 
@@ -100,7 +100,9 @@ export default async function KpiPage() {
         </TableWrap>
       </Section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Lado a lado recién desde 1400 px: en media pantalla, las cinco columnas
+          de la tabla no caben a 1280. */}
+      <div className="grid gap-6 min-[1400px]:grid-cols-2">
         <Section title="Proyectos por tipo de servicio" ayuda={ayudaContent.kpi.porServicio} dataCy="kpi-servicio">
           <ProyectosPorServicioChart tipos={tiposServicio} />
         </Section>
@@ -109,7 +111,8 @@ export default async function KpiPage() {
             <thead>
               <tr>
                 <Th>Tipo de servicio</Th>
-                <Th numeric>Proyectos</Th>
+                {/* En celulares ya lo muestra el gráfico de arriba; con él la tabla no cabía. */}
+                <Th numeric hideOnMobile>Proyectos</Th>
                 <Th numeric hideOnMobile>Activos</Th>
                 <Th numeric>A tiempo</Th>
                 <Th numeric>Ciclo prom. (días)</Th>
@@ -124,7 +127,7 @@ export default async function KpiPage() {
                   return (
                     <tr key={t.tipo_servicio ?? "sin-tipo"}>
                       <Td className="text-foreground">{t.tipo_servicio ?? "Sin tipo"}</Td>
-                      <Td numeric>{t.total_proyectos}</Td>
+                      <Td numeric hideOnMobile>{t.total_proyectos}</Td>
                       <Td numeric hideOnMobile>{t.proyectos_activos}</Td>
                       <Td numeric>
                         {conEntrega === 0
@@ -149,7 +152,7 @@ export default async function KpiPage() {
             <tr>
               <Th>Código</Th>
               <Th hideOnMobile>Zona</Th>
-              <Th>Estado</Th>
+              <Th hideOnMobile>Estado</Th>
               <Th numeric hideOnMobile>Subproy.</Th>
               <Th numeric hideOnMobile>Bitácora</Th>
               <Th numeric hideOnMobile>Puntos</Th>
@@ -170,9 +173,15 @@ export default async function KpiPage() {
                     >
                       {p.codigo}
                     </Link>
+                    {/* Estado apilado en celulares: en su columna la tabla no cabía. */}
+                    <MobileOnly>
+                      <span className="mt-1 block">
+                        <EstadoProyectoBadge estado={p.estado} />
+                      </span>
+                    </MobileOnly>
                   </Td>
                   <Td hideOnMobile className="text-muted-foreground">{p.zona ?? "—"}</Td>
-                  <Td>
+                  <Td hideOnMobile>
                     <EstadoProyectoBadge estado={p.estado} />
                   </Td>
                   <Td numeric hideOnMobile>{p.total_subproyectos}</Td>

@@ -111,7 +111,7 @@ export default async function ProyectosPage({
                   <Th>Código</Th>
                   <Th hideOnMobile>Nombre</Th>
                   <Th hideOnMobile>Cliente</Th>
-                  <Th>Estado</Th>
+                  <Th hideOnMobile>Estado</Th>
                   <Th hideOnMobile>Zona</Th>
                   <Th hideOnMobile>Entrega est.</Th>
                   <Th className="w-0" />
@@ -128,14 +128,19 @@ export default async function ProyectosPage({
                       >
                         {p.codigo}
                       </Link>
+                      {/* El estado va apilado en celulares: en su columna, una
+                          insignia larga (Cotización/Agenda) desbordaba la tabla. */}
                       <MobileOnly>
                         <span className="text-foreground">{p.nombre}</span>
                         {p.cliente && <span className="block">{p.cliente.nombre}</span>}
+                        <span className="mt-1.5 block">
+                          <EstadoProyectoBadge estado={p.estado} />
+                        </span>
                       </MobileOnly>
                     </Td>
                     <Td hideOnMobile className="text-foreground">{p.nombre}</Td>
                     <Td hideOnMobile className="text-muted-foreground">{p.cliente?.nombre ?? "—"}</Td>
-                    <Td>
+                    <Td hideOnMobile>
                       <EstadoProyectoBadge estado={p.estado} />
                     </Td>
                     <Td hideOnMobile className="text-muted-foreground">{p.zona ?? "—"}</Td>

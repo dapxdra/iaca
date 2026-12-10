@@ -5,9 +5,11 @@ import { Ayuda } from "@/components/ui/ayuda";
  * Campos de formulario del design system. `Field` = label + control + mensaje
  * de error (el de `FormState.fieldErrors`). Los controles comparten borde,
  * radio 6px, foco anillado con el color de acento y transición de 150ms.
+ * El tamaño por defecto (`control-size`, globals.css) se puede cambiar con
+ * `className` (`w-48`, `h-8 py-0`, `text-small`).
  */
 const controlClass =
-  "w-full rounded-md border border-border bg-surface-raised px-3 py-2.5 text-body text-foreground " +
+  "control-size rounded-md border border-border bg-surface-raised text-foreground " +
   "shadow-xs outline-none transition-[border-color,box-shadow,background-color] duration-150 " +
   "placeholder:text-muted-foreground/70 " +
   "hover:border-border-strong " +

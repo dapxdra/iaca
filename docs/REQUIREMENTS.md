@@ -68,8 +68,8 @@ El sistema se rige por el sistema de referencia geodésico oficial de Costa Rica
 ### 4.5 Trámites ante entidades gubernamentales
 
 - Durante la fase de entrega, se envían documentos/planos a entidades (Catastro Nacional, municipalidades, otras según el trámite).
-- El sistema registra por trámite: entidad, tipo de trámite, número de expediente (si aplica), **fecha de envío**, estado (pendiente, enviado, en revisión, observado, aprobado, rechazado) y fecha de la última revisión conocida.
-- **Alertas automáticas**: el sistema calcula los días transcurridos desde el envío (o desde la última revisión) y notifica cuando un trámite supera un umbral configurable sin ser revisado (ej. 15 o 30 días), para que ningún proyecto se quede "dormido" en una entidad.
+- El sistema registra por trámite: entidad, tipo de trámite, número de expediente (si aplica), **fecha de envío**, estado (pendiente, enviado, en revisión, observado, aprobado, rechazado) y fecha de la **última revisión**, que se pone sola con la fecha del último cambio guardado en el trámite (guardar sin cambiar nada no la mueve).
+- **Alertas automáticas**: el sistema calcula los días transcurridos desde el envío (o desde la última revisión) y notifica cuando un trámite supera un umbral configurable sin ningún cambio guardado (ej. 15 o 30 días), para que ningún proyecto se quede "dormido" en una entidad.
 
 ### 4.6 Reportes KPI
 
@@ -118,9 +118,9 @@ Contacto → Cotización/Agenda → Cálculo → Georeferencia → Dibujo → Tr
 - **Trámite**: se tramita ante las entidades, con sus visados. Es una compuerta: el proyecto no pasa a Entrega mientras tenga subproyectos sin cerrar o trámites en curso.
 - **Entrega**: se entrega al cliente y luego se cierra.
 
-**Subproyectos** — flujo propio: `Pendiente → Enviado APT → Público e Inscrito`. Desde Enviado APT también puede caer en **Público y Defectuoso**: se corrige y se reingresa a Enviado APT (o vuelve a Pendiente). **Público e Inscrito** es el final (exige sus trámites resueltos); se puede **Cancelar** desde cualquier punto y reabrir a Pendiente. Tienen además estados de segundo plano simultáneos, que no cambian el principal: **Mantenimiento**, **Apelación** y **Visado**.
+**Subproyectos** — flujo propio: `Pendiente → Enviado APT → Público e Inscrito`. Desde Enviado APT también puede caer en **Público y Defectuoso**: se corrige y se reingresa a Enviado APT (o vuelve a Pendiente). **Público e Inscrito** es el final (exige sus trámites resueltos); se puede **Cancelar** desde cualquier punto y reabrir a Pendiente. Tienen además estados de segundo plano simultáneos, que no cambian el principal: **Mantenimiento**, **Apelación** y **Visado**. Cada casilla marcada significa "ya se completó": se marca sola cuando se aprueba el último trámite de ese tipo del subproyecto (cualquier visado para Visado; un trámite Mantenimiento o Apelación para el suyo). También se pueden marcar o desmarcar a mano; el sistema nunca la desmarca.
 
-**Trámites** — su tipo es **Plano catastrado**, **Consultoría** o **Alineamiento**, o un visado: **municipal**, **INVU**, **MOPT**, **AyA/ASADA** u **otro**. Los principales siguen las etapas CFIA/Registro Nacional (sección 4.5). Los visados tienen sus propios estados: **Pendiente → Enviado → Aprobado** o **Rechazado**; Rechazado sigue en curso (se corrige y se reenvía), así que avisa y bloquea igual que Público y Defectuoso.
+**Trámites** — su tipo es **Plano catastrado**, **Consultoría** o **Alineamiento**; **Mantenimiento** o **Apelación**; o un visado: **municipal**, **INVU**, **MOPT**, **AyA/ASADA** u **otro**. Los principales siguen las etapas CFIA/Registro Nacional (sección 4.5). Los visados, Mantenimiento y Apelación tienen sus propios estados: **Pendiente → Enviado → Aprobado** o **Rechazado**; Rechazado sigue en curso (se corrige y se reenvía), así que avisa y bloquea igual que Público y Defectuoso.
 
 **Sub-trámites** — un trámite puede necesitar otros para completarse (típicamente visados). El sub-trámite queda enlazado a su trámite padre (un solo nivel, mismo proyecto y subproyecto) y se muestra debajo de él. El padre no se bloquea mientras sus visados están en curso: se muestra un aviso ("Esperando: Visado municipal"), porque el orden real de los visados varía por caso. Cada sub-trámite cuenta como un trámite más para las alertas y para la compuerta de Trámite.
 
@@ -177,9 +177,9 @@ El sistema debe dejar claro en la interfaz cuál es cuál, y nunca mezclar ambos
   | Pendiente (subproyecto) | 1 semana |
   | Enviado APT (subproyecto) | 10 días |
   | Público y Defectuoso (subproyecto) | 10 días |
-  | Visado (segundo plano) | 15 días |
-  | Mantenimiento (segundo plano) | 15 días |
   | Dibujo (proyecto) | 1 semana |
+
+  Los estados de segundo plano (Visado, Mantenimiento, Apelación) no tienen duración propia: marcan algo ya completado. Lo que está en curso es su trámite, y ese avisa con los umbrales de trámites.
 - (Fase futura) recordatorios de fechas estimadas de entrega próximas a vencer.
 
 ## 11. Fuera de alcance del MVP (posibles fases futuras)

@@ -4,12 +4,7 @@ import { escapeHtml, isEmailConfigured, sendEmails, type Email } from "@/lib/ema
 import { alertasContent, dashboardNav, siteConfig } from "@/config/site";
 import { PROYECTO_LABEL, SUBPROYECTO_LABEL, TRAMITE_LABEL } from "@/components/ui/badge";
 import { ALERTAS_CONFIG_DEFAULT } from "@/services/notificaciones.service";
-import {
-  SUBPROYECTO_ESTADO_SECUNDARIO_LABEL,
-  TRAMITE_TIPO_LABEL,
-  type SubproyectoEstado,
-  type SubproyectoEstadoSecundario,
-} from "@/lib/proyecto-flujo";
+import { TRAMITE_TIPO_LABEL, type SubproyectoEstado } from "@/lib/proyecto-flujo";
 import type { Database } from "@/types/database";
 
 /**
@@ -169,10 +164,8 @@ export async function ejecutarRevisionAlertas(): Promise<ResultadoRevision> {
   for (const s of subproyectos) {
     if (!s.id || !s.proyecto_id || !s.nombre || !s.estado) continue;
     if (s.dias_en_estado === null || s.umbral_dias === null) continue;
-    const estado =
-      SUBPROYECTO_LABEL[s.estado as SubproyectoEstado] ??
-      SUBPROYECTO_ESTADO_SECUNDARIO_LABEL[s.estado as SubproyectoEstadoSecundario] ??
-      s.estado;
+    // Solo estados principales: los de segundo plano no tienen demora (0021_...).
+    const estado = SUBPROYECTO_LABEL[s.estado as SubproyectoEstado] ?? s.estado;
     agregar(s.proyecto_responsable_id, {
       tipo: "subproyecto_demorado",
       proyecto_id: s.proyecto_id,

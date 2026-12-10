@@ -111,7 +111,9 @@ export default async function BitacoraPage({
                   {formatDate(b.fecha)}
                   {b.proyecto && (
                     <MobileOnly>
-                      <span className="tabular-nums text-foreground">{b.proyecto.codigo}</span>
+                      <span className="whitespace-nowrap tabular-nums text-foreground">
+                        {b.proyecto.codigo}
+                      </span>
                     </MobileOnly>
                   )}
                 </Td>
@@ -136,11 +138,14 @@ export default async function BitacoraPage({
                       {b.archivos.map((a) =>
                         a.url ? (
                           <li key={a.id}>
+                            {/* Ancho máximo fijo: en una celda de tabla `truncate`
+                                no corta (la columna crece con el nombre). */}
                             <a
                               href={a.url}
                               download={a.nombre}
+                              title={a.nombre}
                               data-cy={`bitacora-archivo-descargar-${a.id}`}
-                              className="inline-flex max-w-full items-center gap-1 text-small font-medium text-accent hover:underline"
+                              className="inline-flex max-w-32 items-center gap-1 text-small font-medium text-accent hover:underline md:max-w-xs"
                             >
                               <Download className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{a.nombre}</span>

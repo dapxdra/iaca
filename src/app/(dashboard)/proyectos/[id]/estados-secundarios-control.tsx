@@ -12,8 +12,10 @@ import { estadosSecundariosAction } from "../actions";
 
 /**
  * Estados de segundo plano de un subproyecto (Mantenimiento, Apelación,
- * Visado): independientes entre sí y del estado principal. Cada casilla se
- * guarda al marcarla; si falla, al revalidar vuelve a su valor real.
+ * Visado): lo que ya completó, independiente del estado principal. La base
+ * los marca sola al aprobarse su trámite (0021_...); acá se corrigen a mano.
+ * Cada casilla se guarda al marcarla; si falla, al revalidar vuelve a su
+ * valor real.
  */
 export function EstadosSecundariosControl({
   id,
