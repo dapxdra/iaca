@@ -207,9 +207,9 @@ export const dashboardPages: Record<string, DashboardPageContent> = {
   kpi: {
     title: "Reportes KPI",
     description:
-      "Indicadores por proyecto, zona, tipo de servicio y trabajador (tiempos de ciclo, proyectos a tiempo, volumen por zona y por servicio).",
+      "Indicadores por proyecto, zona y tipo de servicio (tiempos de ciclo, proyectos a tiempo, volumen por zona y por servicio).",
     ayuda:
-      "Números para medir cómo va el negocio: cuántos proyectos hay por región y servicio, cuánto tardan en promedio y qué porcentaje se entrega a tiempo. Se calculan solos con los datos de los proyectos; filtrá por fechas para comparar periodos.",
+      "Números para medir cómo va el negocio: cuántos proyectos hay por región y servicio, cuánto tardan en promedio y qué porcentaje se entrega a tiempo. Se calculan solos con los datos de todos los proyectos.",
     docsRef: "docs/REQUIREMENTS.md sección 4.6",
   },
   notificaciones: {
