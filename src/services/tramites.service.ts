@@ -23,7 +23,10 @@ import { emptyToUndefined } from "@/lib/form";
 import {
   TRAMITE_ESTADOS,
   estadosDeTramite,
+  esTramiteEnCurso,
+  esVisado,
   TRAMITE_TIPOS,
+  TRAMITE_TIPO_LABEL,
   TRAMITE_TIPOS_PRINCIPALES,
   TRAMITE_TIPOS_VISADO,
   type TramiteTipo,
@@ -108,10 +111,7 @@ export const tramiteSchema = z
 
 export type TramiteInput = z.infer<typeof tramiteSchema>;
 
-export async function listTramites(
-  proyectoId?: string,
-  fechaEnvio: DateRange = {}
-): Promise<Tramite[]> {
+export async function listTramites(proyectoId?: string): Promise<Tramite[]> {
   const supabase = await createClient();
   let query = supabase
     .from("tramites_gubernamentales")
@@ -119,12 +119,65 @@ export async function listTramites(
     .order("fecha_envio", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
   if (proyectoId) query = query.eq("proyecto_id", proyectoId);
-  if (fechaEnvio.desde) query = query.gte("fecha_envio", fechaEnvio.desde);
-  if (fechaEnvio.hasta) query = query.lte("fecha_envio", fechaEnvio.hasta);
 
   const { data, error } = await query;
   if (error) throw new Error("No se pudieron cargar los trámites.");
   return (data ?? []) as unknown as Tramite[];
+}
+
+/** Grupos del filtro de estado, además de cada estado suelto. */
+export const TRAMITE_FILTRO_ESTADO_GRUPOS = { en_curso: "En curso", terminados: "Terminados" } as const;
+
+/** Además de cada tipo suelto, todos los visados juntos. */
+export const TRAMITE_FILTRO_TIPO_VISADOS = "visados";
+
+export type TramiteFiltros = {
+  q?: string;
+  /** `en_curso`, `terminados` o un estado. */
+  estado?: string;
+  /** `visados` o un tipo. */
+  tipo?: string;
+  fechaEnvio?: DateRange;
+};
+
+const sinAcentos = (s: string) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * Filtra la lista ya cargada, no en la consulta: la búsqueda cruza el código y
+ * el nombre del proyecto y del subproyecto (tablas unidas), que PostgREST no
+ * deja combinar en un mismo `or` con las columnas del trámite. Además, el
+ * "Esperando: …" de un trámite se calcula sobre la lista completa
+ * (`agruparSubtramites`), así que igual hace falta cargarla entera.
+ */
+export function filtrarTramites(tramites: readonly Tramite[], f: TramiteFiltros): Tramite[] {
+  const q = sinAcentos(f.q?.trim() ?? "");
+  const { desde, hasta } = f.fechaEnvio ?? {};
+  return tramites.filter((t) => {
+    if (f.estado === "en_curso" && !esTramiteEnCurso(t.estado)) return false;
+    if (f.estado === "terminados" && esTramiteEnCurso(t.estado)) return false;
+    if (f.estado && !(f.estado in TRAMITE_FILTRO_ESTADO_GRUPOS) && t.estado !== f.estado) return false;
+    if (f.tipo === TRAMITE_FILTRO_TIPO_VISADOS ? !esVisado(t.tipo_tramite) : f.tipo && t.tipo_tramite !== f.tipo) {
+      return false;
+    }
+    // Sin fecha de envío no entra en ningún rango (igual que antes, en SQL).
+    if ((desde || hasta) && !t.fecha_envio) return false;
+    if (desde && t.fecha_envio! < desde) return false;
+    if (hasta && t.fecha_envio! > hasta) return false;
+    if (!q) return true;
+    return sinAcentos(
+      [
+        t.proyecto?.codigo,
+        t.proyecto?.nombre,
+        t.subproyecto?.nombre,
+        t.entidad,
+        t.numero_expediente,
+        TRAMITE_TIPO_LABEL[t.tipo_tramite],
+      ]
+        .filter(Boolean)
+        .join(" ")
+    ).includes(q);
+  });
 }
 
 /**
@@ -203,6 +256,48 @@ export async function updateTramite(id: string, input: TramiteInput): Promise<vo
     .update(data)
     .eq("id", id);
   if (error) throw errorTramite(error, "No se pudo actualizar el trámite.");
+}
+
+export const cambiarEstadoTramiteSchema = z.object({
+  id: z.guid(),
+  estado: z.enum(TRAMITE_ESTADOS),
+  // Solo se pide si el trámite todavía no tiene envío y sale de Pendiente.
+  fecha_envio: optionalDate,
+});
+
+/**
+ * Cambio de estado desde la tabla, sin abrir el formulario. Valida lo mismo
+ * que `tramiteSchema`: el estado tiene que ser de su tipo, y fuera de
+ * Pendiente hace falta la fecha de envío. Una fecha ya registrada no se pisa.
+ */
+export async function cambiarEstadoTramite(
+  input: z.infer<typeof cambiarEstadoTramiteSchema>
+): Promise<void> {
+  const { id, estado, fecha_envio } = cambiarEstadoTramiteSchema.parse(input);
+  const supabase = await createClient();
+
+  const { data: actual, error: readErr } = await supabase
+    .from("tramites_gubernamentales")
+    .select("tipo_tramite, fecha_envio")
+    .eq("id", id)
+    .single();
+  if (readErr || !actual) throw new Error("No se pudo leer el trámite.");
+
+  if (!estadosDeTramite(actual.tipo_tramite).includes(estado)) {
+    throw new Error("Ese estado no aplica a este tipo de trámite.");
+  }
+  const envioNuevo = actual.fecha_envio ? undefined : fecha_envio;
+  if (estado !== "pendiente" && !actual.fecha_envio && !envioNuevo) {
+    throw new Error("Registrá la fecha de envío para este estado.");
+  }
+
+  const { data, error } = await supabase
+    .from("tramites_gubernamentales")
+    .update(envioNuevo ? { estado, fecha_envio: envioNuevo } : { estado })
+    .eq("id", id)
+    .select("id");
+  if (error) throw errorTramite(error, "No se pudo cambiar el estado del trámite.");
+  if (!data?.length) throw new Error("No tenés permiso para cambiar este trámite.");
 }
 
 /** Trámites que pueden ser padre (los que no son sub-trámite), para el formulario. */

@@ -56,7 +56,10 @@ export function TramiteDialog({
       triggerLabel={
         isEdit ? (
           <>
-            <Pencil className="h-4 w-4" /> Editar
+            {/* Solo el lápiz en celular: con el texto, la columna de acciones
+                le quitaba a la fila el lugar del cambio de estado. */}
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Editar</span>
           </>
         ) : (
           <>

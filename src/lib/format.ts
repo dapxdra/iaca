@@ -26,7 +26,13 @@ export function formatDate(value: string | null | undefined): string {
   return dateFmt.format(d);
 }
 
-/** Fecha de hoy en formato `YYYY-MM-DD` (para `defaultValue` de inputs date). */
+// en-CA formatea como YYYY-MM-DD.
+const isoDateCR = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_Rica" });
+
+/**
+ * Fecha de hoy en Costa Rica, `YYYY-MM-DD` (para `defaultValue` de inputs
+ * date). No `toISOString()`: es UTC, y desde las 18:00 en CR ya da mañana.
+ */
 export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return isoDateCR.format(new Date());
 }

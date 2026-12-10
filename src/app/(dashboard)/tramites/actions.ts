@@ -4,6 +4,8 @@ import { z } from "zod";
 import { makeFormAction, idOnlySchema } from "@/lib/action";
 import {
   tramiteSchema,
+  cambiarEstadoTramiteSchema,
+  cambiarEstadoTramite,
   createTramite,
   updateTramite,
   deleteTramite,
@@ -23,6 +25,13 @@ export const updateTramiteAction = makeFormAction({
   handler: ({ id, ...data }) => updateTramite(id, data),
   revalidate: ["/tramites", "/proyectos"],
   successMessage: "Cambios guardados.",
+});
+
+export const cambiarEstadoTramiteAction = makeFormAction({
+  schema: cambiarEstadoTramiteSchema,
+  handler: (data) => cambiarEstadoTramite(data),
+  revalidate: ["/tramites", "/proyectos"],
+  successMessage: "Estado del trámite actualizado.",
 });
 
 export const deleteTramiteAction = makeFormAction({

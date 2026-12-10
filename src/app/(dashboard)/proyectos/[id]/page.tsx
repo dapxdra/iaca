@@ -35,10 +35,10 @@ import {
 import { ProyectoEtapas } from "@/components/proyecto-etapas";
 import { DeleteForm } from "@/components/ui/delete-form";
 import { ProyectoDialog } from "../proyecto-dialog";
-import { EstadoControl } from "./estado-control";
+import { EstadoControl } from "../../_components/estado-control";
 import { EnteroControl } from "./entero-control";
 import { EstadosSecundariosControl } from "./estados-secundarios-control";
-import { SubproyectoDialog } from "./subproyecto-dialog";
+import { EditarSubproyectoDialog, SubproyectoDialog } from "./subproyecto-dialog";
 import { AgregarTramitesDialog } from "./agregar-tramites-dialog";
 import { EventoDialog } from "./evento-dialog";
 import {
@@ -47,6 +47,7 @@ import {
   deleteSubproyectoAction,
   deleteEventoAction,
 } from "../actions";
+import { cambiarEstadoTramiteAction } from "../../tramites/actions";
 import { ayudaContent } from "@/config/site";
 
 export const dynamic = "force-dynamic";
@@ -325,7 +326,8 @@ export default async function ProyectoDetallePage({
                     />
                   )}
                   {canWrite && (
-                    <span className="opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100">
+                    <span className="flex items-center gap-2 opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                      <EditarSubproyectoDialog subproyecto={s} />
                       <DeleteForm
                         action={deleteSubproyectoAction}
                         id={s.id}
@@ -411,8 +413,7 @@ export default async function ProyectoDetallePage({
           <TableWrap>
             <thead>
               <tr>
-                <Th>Entidad</Th>
-                <Th hideOnMobile>Tipo</Th>
+                <Th>Entidad y tipo</Th>
                 {subproyectos.length > 0 && <Th hideOnMobile>Subproyecto</Th>}
                 <Th hideOnMobile>Expediente</Th>
                 <Th hideOnMobile>Envío</Th>
@@ -420,60 +421,88 @@ export default async function ProyectoDetallePage({
               </tr>
             </thead>
             <tbody>
-              {agruparSubtramites(tramites).map(({ tramite: t, anidado, esperando }) => (
-                <tr key={t.id} data-cy={`proyecto-tramite-${t.id}`}>
-                  <Td className="text-foreground">
-                    <span className={`flex items-start gap-1.5 ${anidado ? "pl-5" : ""}`}>
-                      {anidado && (
-                        <CornerDownRight
-                          className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>
-                        {anidado && <span className="sr-only">Sub-trámite: </span>}
-                        {t.entidad}
-                        {esperando.length > 0 && (
-                          <span
-                            className="block text-small font-medium text-warning"
-                            data-cy={`proyecto-tramite-esperando-${t.id}`}
-                          >
-                            Esperando: {esperando.map((e) => TRAMITE_TIPO_LABEL[e]).join(", ")}
+              {agruparSubtramites(tramites).map(({ tramite: t, anidado, esperando }) => {
+                // Va dos veces (celular y escritorio): en celular la columna Estado se oculta.
+                const cambiarEstado = (dataCy: string) => (
+                  <EstadoControl
+                    action={cambiarEstadoTramiteAction}
+                    id={t.id}
+                    flujo="tramite"
+                    estadoActual={t.estado}
+                    tipo={t.tipo_tramite}
+                    pideFechaEnvio={!t.fecha_envio}
+                    compact
+                    dataCy={dataCy}
+                  />
+                );
+                return (
+                  <tr key={t.id} data-cy={`proyecto-tramite-${t.id}`}>
+                    <Td className="text-foreground">
+                      <span className={`flex items-start gap-1.5 ${anidado ? "pl-5" : ""}`}>
+                        {anidado && (
+                          <CornerDownRight
+                            className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>
+                          {anidado && <span className="sr-only">Sub-trámite: </span>}
+                          {t.entidad}
+                          {/* El tipo, debajo (como en /tramites): en su propia
+                              columna no quedaba lugar para cambiar el estado. */}
+                          <span className="block text-small text-muted-foreground">
+                            {TRAMITE_TIPO_LABEL[t.tipo_tramite]}
+                          </span>
+                          {esperando.length > 0 && (
+                            <span
+                              className="block text-small font-medium text-warning"
+                              data-cy={`proyecto-tramite-esperando-${t.id}`}
+                            >
+                              Esperando: {esperando.map((e) => TRAMITE_TIPO_LABEL[e]).join(", ")}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      {/* En celulares el estado va apilado: junto a un visado anidado
+                          la insignia no cabía en una segunda columna. */}
+                      <MobileOnly>
+                        {t.subproyecto && (
+                          <span className={anidado ? "block pl-[2.625rem]" : "block"}>
+                            {t.subproyecto.nombre}
                           </span>
                         )}
-                      </span>
-                    </span>
-                    {/* En celulares el estado va apilado: junto a un visado anidado
-                        la insignia no cabía en una segunda columna. */}
-                    <MobileOnly>
-                      <span className={anidado ? "block pl-[2.625rem]" : "block"}>
-                        {TRAMITE_TIPO_LABEL[t.tipo_tramite]}
-                        {t.subproyecto && ` · ${t.subproyecto.nombre}`}
-                      </span>
-                      <span className={`mt-1.5 block ${anidado ? "pl-[2.625rem]" : ""}`}>
-                        <EstadoTramiteBadge estado={t.estado} />
-                      </span>
-                    </MobileOnly>
-                  </Td>
-                  <Td hideOnMobile className="text-muted-foreground">
-                    {TRAMITE_TIPO_LABEL[t.tipo_tramite]}
-                  </Td>
-                  {subproyectos.length > 0 && (
-                    <Td hideOnMobile className="text-muted-foreground">
-                      {t.subproyecto?.nombre ?? "—"}
+                        <span className={`mt-1.5 block ${anidado ? "pl-[2.625rem]" : ""}`}>
+                          <EstadoTramiteBadge estado={t.estado} />
+                        </span>
+                        {canWrite && (
+                          // max-w-52: "Aplicar" siempre debajo del select, como en
+                          // /tramites; si no, iba al lado o debajo según la sangría.
+                          <span className={`mt-2 block max-w-52 ${anidado ? "ml-[2.625rem]" : ""}`}>
+                            {cambiarEstado(`proyecto-tramite-estado-m-${t.id}`)}
+                          </span>
+                        )}
+                      </MobileOnly>
                     </Td>
-                  )}
-                  <Td hideOnMobile className="whitespace-nowrap tabular-nums">
-                    {t.numero_expediente ?? "—"}
-                  </Td>
-                  <Td hideOnMobile className="whitespace-nowrap text-muted-foreground">
-                    {formatDate(t.fecha_envio)}
-                  </Td>
-                  <Td hideOnMobile>
-                    <EstadoTramiteBadge estado={t.estado} />
-                  </Td>
-                </tr>
-              ))}
+                    {subproyectos.length > 0 && (
+                      <Td hideOnMobile className="text-muted-foreground">
+                        {t.subproyecto?.nombre ?? "—"}
+                      </Td>
+                    )}
+                    <Td hideOnMobile className="whitespace-nowrap tabular-nums">
+                      {t.numero_expediente ?? "—"}
+                    </Td>
+                    <Td hideOnMobile className="whitespace-nowrap text-muted-foreground">
+                      {formatDate(t.fecha_envio)}
+                    </Td>
+                    <Td hideOnMobile>
+                      <div className="flex flex-col items-start gap-2">
+                        <EstadoTramiteBadge estado={t.estado} />
+                        {canWrite && cambiarEstado(`proyecto-tramite-estado-${t.id}`)}
+                      </div>
+                    </Td>
+                  </tr>
+                );
+              })}
             </tbody>
           </TableWrap>
         )}

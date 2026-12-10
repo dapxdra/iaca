@@ -9,6 +9,8 @@ import {
   estadosSecundariosSchema,
   enteroPagadoSchema,
   subproyectoSchema,
+  updateSubproyectoSchema,
+  updateSubproyecto,
   actualizarEstadosSecundarios,
   marcarEnteroPagado,
   createProyecto,
@@ -56,6 +58,14 @@ export const createSubproyectoAction = makeFormAction({
   handler: (data) => createSubproyecto(data),
   revalidate: ["/proyectos", "/tramites"],
   successMessage: "Subproyecto agregado.",
+});
+
+// También /tramites: muestra el nombre del subproyecto en cada trámite.
+export const updateSubproyectoAction = makeFormAction({
+  schema: updateSubproyectoSchema,
+  handler: (data) => updateSubproyecto(data),
+  revalidate: ["/proyectos", "/tramites"],
+  successMessage: "Subproyecto actualizado.",
 });
 
 export const deleteSubproyectoAction = makeFormAction({

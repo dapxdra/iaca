@@ -353,10 +353,12 @@ type TramiteAgrupable = {
  * Ordena una lista de trámites dejando cada sub-trámite justo debajo de su
  * padre (si el padre está en la lista; si no, queda en su lugar). Para cada
  * padre devuelve qué sub-trámites siguen en curso: la UI lo muestra como
- * aviso ("Esperando: Visado municipal"), no bloquea nada.
+ * aviso ("Esperando: Visado municipal"), no bloquea nada. Con una lista
+ * filtrada, `todos` es la completa: el aviso no depende del filtro.
  */
 export function agruparSubtramites<T extends TramiteAgrupable>(
-  tramites: readonly T[]
+  tramites: readonly T[],
+  todos: readonly TramiteAgrupable[] = tramites
 ): { tramite: T; anidado: boolean; esperando: TramiteTipo[] }[] {
   const ids = new Set(tramites.map((t) => t.id));
   const hijos = new Map<string, T[]>();
@@ -365,18 +367,17 @@ export function agruparSubtramites<T extends TramiteAgrupable>(
       hijos.set(t.tramite_padre_id, [...(hijos.get(t.tramite_padre_id) ?? []), t]);
     }
   }
+  const esperando = new Map<string, TramiteTipo[]>();
+  for (const s of todos) {
+    if (s.tramite_padre_id && esTramiteEnCurso(s.estado)) {
+      esperando.set(s.tramite_padre_id, [...(esperando.get(s.tramite_padre_id) ?? []), s.tipo_tramite]);
+    }
+  }
 
   return tramites
     .filter((t) => !(t.tramite_padre_id && ids.has(t.tramite_padre_id)))
-    .flatMap((t) => {
-      const subs = hijos.get(t.id) ?? [];
-      return [
-        {
-          tramite: t,
-          anidado: false,
-          esperando: subs.filter((s) => esTramiteEnCurso(s.estado)).map((s) => s.tipo_tramite),
-        },
-        ...subs.map((s) => ({ tramite: s, anidado: true, esperando: [] })),
-      ];
-    });
+    .flatMap((t) => [
+      { tramite: t, anidado: false, esperando: esperando.get(t.id) ?? [] },
+      ...(hijos.get(t.id) ?? []).map((s) => ({ tramite: s, anidado: true, esperando: [] })),
+    ]);
 }

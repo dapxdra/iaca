@@ -4,21 +4,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import type { EstadoCobro } from "@/services/cobros.service";
 import { DateRangeFilter } from "../_components/date-range-filter";
+import { FilterSelect } from "../_components/filter-select";
 
 const ESTADOS_COBRO: Record<EstadoCobro, string> = {
   pendiente: "Con saldo pendiente",
   al_dia: "Pagados al día",
   sin_monto: "Sin monto definido",
 };
-
-const selectClass =
-  "rounded-md border border-border bg-surface-raised px-3 py-2 text-small text-foreground shadow-xs " +
-  "cursor-pointer appearance-none bg-[length:1.1em] bg-[right_0.55rem_center] bg-no-repeat pr-8 " +
-  "outline-none transition-[border-color,box-shadow] duration-150 hover:border-border-strong " +
-  "focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--ring)]";
-
-const chevron =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23575d83' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
 
 /** Selects de estado de cobro y cliente y rango de último pago que escriben en la URL; el listado (server) los lee. */
 export function CobroFilters({ clientes }: { clientes: { id: string; nombre: string }[] }) {
@@ -50,13 +42,11 @@ export function CobroFilters({ clientes }: { clientes: { id: string; nombre: str
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select
+      <FilterSelect
         aria-label="Filtrar por estado de cobro"
         data-cy="cobros-filter-estado"
         value={estado}
         onChange={(e) => setParam("estado", e.target.value)}
-        className={selectClass}
-        style={{ backgroundImage: chevron }}
       >
         <option value="">Todos los estados</option>
         {Object.entries(ESTADOS_COBRO).map(([valor, label]) => (
@@ -64,15 +54,14 @@ export function CobroFilters({ clientes }: { clientes: { id: string; nombre: str
             {label}
           </option>
         ))}
-      </select>
+      </FilterSelect>
 
-      <select
+      <FilterSelect
         aria-label="Filtrar por cliente"
         data-cy="cobros-filter-cliente"
         value={cliente}
         onChange={(e) => setParam("cliente", e.target.value)}
-        className={`${selectClass} max-w-56`}
-        style={{ backgroundImage: chevron }}
+        className="max-w-56"
       >
         <option value="">Todos los clientes</option>
         {clientes.map((c) => (
@@ -80,7 +69,7 @@ export function CobroFilters({ clientes }: { clientes: { id: string; nombre: str
             {c.nombre}
           </option>
         ))}
-      </select>
+      </FilterSelect>
 
       <DateRangeFilter dataCy="cobros" label="último pago" clearable={false} />
 

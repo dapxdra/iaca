@@ -387,6 +387,34 @@ export async function createSubproyecto(
   }
 }
 
+/**
+ * Editar un subproyecto: solo su nombre y descripción. El estado y los de
+ * segundo plano tienen sus propios controles; los trámites, "Agregar trámites".
+ */
+export const updateSubproyectoSchema = z.object({
+  id: z.guid(),
+  nombre: z.string().trim().min(2, "Requerido").max(200),
+  // null, no undefined: si se vacía el campo, se borra la descripción.
+  descripcion: z.preprocess(
+    (v) => emptyToUndefined(v) ?? null,
+    z.string().trim().max(1000).nullable()
+  ),
+});
+
+export async function updateSubproyecto({
+  id,
+  ...cambios
+}: z.infer<typeof updateSubproyectoSchema>): Promise<void> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subproyectos")
+    .update(cambios)
+    .eq("id", id)
+    .select("id");
+  if (error) throw new Error("No se pudo guardar el subproyecto.");
+  if (!data?.length) throw new Error("No tenés permiso para cambiar este subproyecto.");
+}
+
 /** Opciones para el select de subproyecto del formulario de trámites. */
 export async function listSubproyectoOptions(): Promise<
   { id: string; proyecto_id: string; nombre: string }[]

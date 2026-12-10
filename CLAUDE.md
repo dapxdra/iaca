@@ -230,7 +230,11 @@ Vercel Cron ([vercel.json](./vercel.json), 13:00 UTC = 7:00 en Costa Rica) →
   CFIA → Calificación RN → Público e Inscrito / Aprobado / Cancelado; un visado,
   Mantenimiento o Apelación (todo tipo con `tramite_estado_secundario()` no nulo), Pendiente →
   Enviado → Aprobado / Rechazado (constraint `chk_tramite_estado_por_tipo`;
-  `estadosDeTramite()` y `estadoSecundarioDeTramite()` en la app). "Público y Defectuoso" y "Rechazado" siguen en curso (se
+  `estadosDeTramite()` y `estadoSecundarioDeTramite()` en la app). Se cambia desde la
+  tabla (/tramites y detalle del proyecto) con `EstadoControl`
+  ([_components/estado-control.tsx](./src/app/(dashboard)/_components/estado-control.tsx),
+  el mismo de proyecto y subproyecto) → `cambiarEstadoTramite`; si el trámite sale de
+  Pendiente sin fecha de envío, la pide. "Público y Defectuoso" y "Rechazado" siguen en curso (se
   corrige y se vuelve a presentar). La lista de estados en curso vive en
   `TRAMITE_ESTADOS_EN_CURSO` (`src/lib/proyecto-flujo.ts`) y en la función SQL
   `tramite_en_curso()`, que usan los triggers y la vista: cambiarla en ambos lados.

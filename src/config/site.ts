@@ -201,7 +201,7 @@ export const dashboardPages: Record<string, DashboardPageContent> = {
     description:
       "Registro de envíos de documentos a entidades (Catastro Nacional, municipalidades, etc.), con fecha de envío y alertas de proyectos sin revisión.",
     ayuda:
-      "Todos los trámites ante CFIA, Registro Nacional, municipalidades y demás, con sus visados. Sirve para dar seguimiento a cada envío: el panel de arriba muestra los que llevan más días sin movimiento de lo permitido para su estado.",
+      "Todos los trámites ante CFIA, Registro Nacional, municipalidades y demás, con sus visados. Sirve para dar seguimiento a cada envío: el panel de arriba muestra los que llevan más días sin movimiento de lo permitido para su estado. En la tabla podés buscar, filtrar por estado, tipo o fecha de envío, verlos agrupados por proyecto y cambiar el estado de cada uno sin abrir el formulario.",
     docsRef: "docs/REQUIREMENTS.md sección 4.5",
   },
   kpi: {
@@ -255,7 +255,7 @@ export const ayudaContent = {
     informacion:
       "Datos generales del proyecto: cliente, ubicación, región, responsable y fechas. Se cambian con el botón Editar de arriba.",
     subproyectos:
-      "Partes del proyecto que se tramitan por separado (por ejemplo, cada lote de una segregación). Cada uno avanza solo: Pendiente → Enviado APT → Público e Inscrito, o Público y Defectuoso si hay que corregir y reingresar.",
+      "Partes del proyecto que se tramitan por separado (por ejemplo, cada lote de una segregación). Cada uno avanza solo: Pendiente → Enviado APT → Público e Inscrito, o Público y Defectuoso si hay que corregir y reingresar. El nombre y la descripción se cambian con Editar, al pasar el cursor por la fila.",
     estadoSubproyecto:
       "Cambia el estado del subproyecto. Caer en Público y Defectuoso o volver a Pendiente cuenta como corrección. Para pasar a Público e Inscrito, sus trámites tienen que estar resueltos.",
     estadosSecundarios:
@@ -263,7 +263,7 @@ export const ayudaContent = {
     eventos:
       "Indicaciones y hechos importantes del proyecto: llamadas, acuerdos, visitas, instrucciones del cliente. Es el historial para que cualquiera del equipo sepa qué se habló.",
     tramites:
-      "Envíos de este proyecto a CFIA, Registro Nacional, municipalidad y demás, con sus visados debajo del trámite que los necesita. Los que siguen en curso no dejan pasar a Entrega y avisan si se quedan sin movimiento.",
+      "Envíos de este proyecto a CFIA, Registro Nacional, municipalidad y demás, con sus visados debajo del trámite que los necesita. El estado se cambia desde la tabla; si el trámite todavía no tiene fecha de envío, al sacarlo de Pendiente la pide. Los que siguen en curso no dejan pasar a Entrega y avisan si se quedan sin movimiento.",
     agregarTramites:
       "Crea varios trámites de una vez, con los visados que necesite cada uno. Los visados quedan ligados a su trámite: así se ve qué está esperando cada envío.",
     cobro:
