@@ -26,6 +26,7 @@ import {
   ESTADO_FLOW,
   SUBPROYECTO_ESTADOS_SECUNDARIOS,
   SUBPROYECTO_ESTADOS_TERMINADOS,
+  TIPOS_SERVICIO,
   TRAMITE_ESTADOS_EN_CURSO,
   motivoBloqueo,
   transicionesSubproyecto,
@@ -91,7 +92,10 @@ const optionalUuid = z.preprocess(emptyToUndefined, z.guid().optional());
 export const proyectoSchema = z.object({
   nombre: z.string().trim().min(3, "Requerido").max(200),
   cliente_id: z.guid("Seleccioná un cliente"),
-  tipo_servicio: optionalText,
+  tipo_servicio: z.preprocess(
+    emptyToUndefined,
+    z.enum(TIPOS_SERVICIO, { message: "Elegí un tipo de servicio de la lista." }).optional()
+  ),
   descripcion: z.preprocess(emptyToUndefined, z.string().trim().max(2000).optional()),
   provincia: optionalText,
   canton: optionalText,
@@ -154,23 +158,6 @@ export async function listZonas(): Promise<string[]> {
     .not("zona", "is", null);
   if (error) throw new Error("No se pudieron cargar las zonas.");
   const unique = new Set((data ?? []).map((r) => r.zona).filter((z): z is string => !!z));
-  return [...unique].sort();
-}
-
-/**
- * Tipos de servicio ya usados, para el autocompletado: el reporte por tipo de
- * servicio agrupa por el texto exacto, así se evitan variantes del mismo.
- */
-export async function listTiposServicio(): Promise<string[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("proyectos")
-    .select("tipo_servicio")
-    .not("tipo_servicio", "is", null);
-  if (error) throw new Error("No se pudieron cargar los tipos de servicio.");
-  const unique = new Set(
-    (data ?? []).map((r) => r.tipo_servicio).filter((t): t is string => !!t)
-  );
   return [...unique].sort();
 }
 

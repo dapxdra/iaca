@@ -217,8 +217,15 @@ export function EstadoControl({
         </Button>
       </form>
 
+      {/* Compacto: `w-0 min-w-full` hace que el motivo no cuente para el ancho
+          del control y se parta al ancho del select + botón. Si no, un motivo
+          largo ensanchaba el control y empujaba la fila entera a otra línea. */}
       {motivos.map((m) => (
-        <p key={m} className="text-small text-warning" data-cy={`${dataCy}-bloqueo`}>
+        <p
+          key={m}
+          className={`text-small text-warning ${compact ? "w-0 min-w-full" : ""}`}
+          data-cy={`${dataCy}-bloqueo`}
+        >
           {m}
         </p>
       ))}

@@ -6,7 +6,6 @@ import { formatColones, formatDate } from "@/lib/format";
 import {
   getProyecto,
   listSubproyectos,
-  listTiposServicio,
   ESTADO_FLOW,
 } from "@/services/proyectos.service";
 import { listClienteOptions } from "@/services/clientes.service";
@@ -71,7 +70,6 @@ export default async function ProyectoDetallePage({
     archivos,
     clientes,
     responsables,
-    tiposServicio,
   ] = await Promise.all([
       listSubproyectos(id),
       listEventos(id),
@@ -81,7 +79,6 @@ export default async function ProyectoDetallePage({
       listArchivosProyecto(id),
       canWrite ? listClienteOptions() : Promise.resolve([]),
       canWrite ? listProfileOptions(["admin", "oficina", "campo"]) : Promise.resolve([]),
-      canWrite ? listTiposServicio() : Promise.resolve([]),
     ]);
 
   const estadoIdx = ESTADO_FLOW.indexOf(proyecto.estado);
@@ -135,7 +132,6 @@ export default async function ProyectoDetallePage({
           <ProyectoDialog
             clientes={clientes}
             responsables={responsables}
-            tiposServicio={tiposServicio}
             proyecto={proyecto}
           />
         )}
@@ -304,8 +300,13 @@ export default async function ProyectoDetallePage({
                     )
                   )}
                 </div>
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <EstadoSubproyectoBadge estado={s.estado} />
+                {/* items-start + alto fijo del badge: si el control de estado
+                    muestra un motivo de bloqueo debajo, los botones quedan
+                    alineados con el select y no con el centro del bloque. */}
+                <div className="flex min-w-0 flex-wrap items-start gap-2">
+                  <span className="flex h-8 items-center">
+                    <EstadoSubproyectoBadge estado={s.estado} />
+                  </span>
                   {canWrite && (
                     <EstadoControl
                       action={cambiarEstadoSubproyectoAction}

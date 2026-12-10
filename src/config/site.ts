@@ -275,7 +275,7 @@ export const ayudaContent = {
   },
   formularios: {
     tipoServicio:
-      "Qué trabajo se hace (levantamiento, catastro, replanteo…). Sugiere los trámites al crear subproyectos y agrupa los reportes KPI por servicio.",
+      "Qué trabajo se hace: levantamiento, agrimensura, amojonamiento, curvas de nivel, plano catastrado o fraccionamiento. Sugiere los trámites al crear subproyectos y agrupa los reportes KPI por servicio.",
     zona:
       "Región MIDEPLAN donde está el proyecto. Se usa para agrupar los reportes KPI por zona.",
     responsable:

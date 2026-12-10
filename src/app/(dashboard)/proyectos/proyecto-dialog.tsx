@@ -9,18 +9,17 @@ import { FueraDeLista, UbicacionFields } from "@/components/ubicacion-fields";
 import { createProyectoAction, updateProyectoAction } from "./actions";
 import type { ProyectoDetalle } from "@/services/proyectos.service";
 import { REGIONES } from "@/lib/costa-rica";
+import { TIPOS_SERVICIO } from "@/lib/proyecto-flujo";
 
 type Option = { id: string; nombre: string };
 
 export function ProyectoDialog({
   clientes,
   responsables,
-  tiposServicio,
   proyecto,
 }: {
   clientes: Option[];
   responsables: { id: string; full_name: string }[];
-  tiposServicio: string[];
   proyecto?: ProyectoDetalle;
 }) {
   const isEdit = Boolean(proyecto);
@@ -89,18 +88,21 @@ export function ProyectoDialog({
                   ayuda={ayudaContent.formularios.tipoServicio}
                   error={errors.tipo_servicio}
                 >
-                  <Input
+                  <Select
                     id="tipo_servicio"
                     name="tipo_servicio"
-                    placeholder="Levantamiento, Amojonamiento…"
-                    list="tipos-servicio-existentes"
                     defaultValue={proyecto?.tipo_servicio ?? ""}
-                  />
-                  <datalist id="tipos-servicio-existentes">
-                    {tiposServicio.map((t) => (
-                      <option key={t} value={t} />
+                    data-cy="proyecto-tipo-servicio"
+                    aria-invalid={Boolean(errors.tipo_servicio)}
+                  >
+                    <option value="">Sin especificar</option>
+                    <FueraDeLista valor={proyecto?.tipo_servicio ?? ""} lista={TIPOS_SERVICIO} />
+                    {TIPOS_SERVICIO.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
                     ))}
-                  </datalist>
+                  </Select>
                 </Field>
                 <Field
                   label="Responsable"

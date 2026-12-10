@@ -295,9 +295,23 @@ export const VISADOS_SUGERIDOS: Record<TramiteTipoPrincipal, readonly TramiteTip
 };
 
 /**
+ * Tipos de servicio que se pueden elegir para un proyecto. Lista cerrada: el
+ * reporte KPI por servicio agrupa por el texto exacto, y con texto libre
+ * aparecían variantes del mismo servicio.
+ */
+export const TIPOS_SERVICIO = [
+  "Levantamiento",
+  "Agrimensura",
+  "Amojonamiento",
+  "Curvas de nivel",
+  "Plano catastrado",
+  "Fraccionamiento",
+] as const;
+
+/**
  * Trámites principales que se marcan solos según el tipo de servicio del
- * proyecto (texto libre: se busca por palabra). Sin coincidencia, el plano
- * catastrado, que es el trámite habitual.
+ * proyecto (se busca por palabra: proyectos viejos tienen texto libre). Sin
+ * coincidencia, el plano catastrado, que es el trámite habitual.
  */
 export function tramitesSugeridos(tipoServicio?: string | null): TramiteTipoPrincipal[] {
   const t = (tipoServicio ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

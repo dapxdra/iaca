@@ -6,7 +6,6 @@ import { formatDate } from "@/lib/format";
 import { parseDateRange } from "@/lib/date-range";
 import {
   listProyectos,
-  listTiposServicio,
   listZonas,
   type ProyectoEstado,
 } from "@/services/proyectos.service";
@@ -37,7 +36,7 @@ export default async function ProyectosPage({
   const canWrite = isStaff(profile.role);
   const fechaInicio = parseDateRange(params);
 
-  const [proyectos, zonas, clientes, responsables, tiposServicio] = await Promise.all([
+  const [proyectos, zonas, clientes, responsables] = await Promise.all([
     listProyectos({
       search: params.q,
       estado: params.estado as ProyectoEstado | undefined,
@@ -47,7 +46,6 @@ export default async function ProyectosPage({
     listZonas(),
     canWrite ? listClienteOptions() : Promise.resolve([]),
     canWrite ? listProfileOptions(["admin", "oficina", "campo"]) : Promise.resolve([]),
-    canWrite ? listTiposServicio() : Promise.resolve([]),
   ]);
 
   const hasFilters = Boolean(
@@ -63,7 +61,6 @@ export default async function ProyectosPage({
             <ProyectoDialog
               clientes={clientes}
               responsables={responsables}
-              tiposServicio={tiposServicio}
             />
           ) : null
         }
